@@ -1,7 +1,7 @@
 [project]
 name = "api"
 version = "0.1.0"
-description = "Add your description here"
+description = "API do sistema de gestão de bibliotecas Libris"
 readme = "README.md"
 authors = [
     { name = "Inácio Oliveira", email = "inacioigne@gmail.com" }
@@ -11,8 +11,8 @@ dependencies = [
     "fastapi[standard]>=0.165.1",
 ]
 
-[project.scripts]
-api = "api:main"
+[tool.fastapi]
+entrypoint = "api.main:app"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
