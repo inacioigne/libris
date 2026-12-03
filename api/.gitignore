@@ -1,0 +1,21 @@
+# Ambientes virtuais e configuração local
+.venv/
+.env
+.env.*
+!.env.example
+
+# Arquivos gerados pelo Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Cache e resultados de ferramentas de desenvolvimento
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
