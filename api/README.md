@@ -20,8 +20,7 @@ incompletos do rascunho (inclusive `{}`). Retorna `201 Created`, um corpo
 `{"id": "<UUID>"}`, o cabeçalho `Location` com a URI do rascunho e o
 cabeçalho `ETag` com a versão inicial `"1"`.
 
-Esta é uma base provisória: os dados ficam apenas na memória do processo e
-são perdidos ao reiniciar a API. A URI em `Location` identifica o recurso,
+O conteúdo é persistido no PostgreSQL como primeira revisão. A URI em `Location` identifica o recurso,
 mas sua consulta ainda não foi implementada. O formato dos dados do
 rascunho poderá mudar quando o contrato de catalogação for definido.
 
@@ -38,3 +37,31 @@ host, execute, por exemplo, `API_PORT=8080 docker compose up -d --build`.
 O estado do serviço pode ser consultado com `docker compose ps`, e os logs com
 `docker compose logs -f api`. Para interromper e remover o serviço, execute
 `docker compose down`.
+
+O Compose inicia o PostgreSQL e cria as tabelas existentes antes de iniciar a
+API. Os dados permanecem no volume `postgres_data` após `docker compose down`.
+As credenciais locais padrão estão em `.env.example`: copie-o para `.env` na
+raiz para personalizá-las antes da primeira inicialização. Alterar credenciais
+depois da criação do volume não altera automaticamente o usuário no banco.
+Os valores padrão são exclusivos para desenvolvimento local.
+
+Para iniciar a API fora do Compose, disponibilize um PostgreSQL e configure
+`POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER` e
+`POSTGRES_PASSWORD` no ambiente, conforme necessário. Execute
+`uv run python -m api.init_db` na pasta `api` antes de iniciar o servidor.
+
+## Modelos de persistência
+
+Os modelos SQLAlchemy em `src/api/models.py` descrevem as tabelas PostgreSQL
+para perfis versionados, rascunhos, revisões e seus vínculos. `owner_id` e
+`author_id` são identificadores opacos enquanto a autenticação não estiver
+implementada; `entity_key` identifica uma entidade no conteúdo da revisão.
+A revisão atual e sua revisão correspondente devem ser gravadas na mesma
+transação. A proteção de imutabilidade das versões atua nas alterações feitas
+pelo ORM; SQL direto e operações em lote exigem proteção adicional no banco.
+
+O comando de inicialização cria tabelas ausentes, mas não modifica tabelas já
+existentes; alterações futuras de esquema exigem migrações. Até existir
+autenticação, o responsável e o autor são registrados como `anonymous`.
+Migrações, autenticação e filtragem de listagem por permissão permanecem para
+uma etapa posterior.
