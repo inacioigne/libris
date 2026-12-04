@@ -6,32 +6,12 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Integer, String, func, text
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column
+
+from api.database import Base
 
 
-class Base(DeclarativeBase):
-    pass
-
-
-class CatalogingProfile(Base):
-    __tablename__ = "cataloging_profiles"
-
-    id: Mapped[str] = mapped_column(String, primary_key=True)
-    entity_type: Mapped[str] = mapped_column(String, nullable=False)
-    __table_args__ = (
-        CheckConstraint("entity_type IN ('work', 'instance', 'item')", name="ck_profile_entity_type"),
-    )
-
-
-class CatalogingProfileVersion(Base):
-    __tablename__ = "cataloging_profile_versions"
-
-    profile_id: Mapped[str] = mapped_column(ForeignKey("cataloging_profiles.id"), primary_key=True)
-    version: Mapped[str] = mapped_column(String, primary_key=True)
-    definition: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
-
-
-class Draft(Base):
+class Workspace(Base):
     __tablename__ = "drafts"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
@@ -51,10 +31,10 @@ class Draft(Base):
     )
 
 
-class DraftRevision(Base):
+class WorkspaceRevision(Base):
     __tablename__ = "draft_revisions"
 
-    draft_id: Mapped[UUID] = mapped_column(ForeignKey("drafts.id"), primary_key=True)
+    workspace_id: Mapped[UUID] = mapped_column("draft_id", ForeignKey("drafts.id"), primary_key=True)
     revision_no: Mapped[int] = mapped_column(Integer, primary_key=True)
     content: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     author_id: Mapped[str] = mapped_column(String, nullable=False)
@@ -62,10 +42,10 @@ class DraftRevision(Base):
     __table_args__ = (CheckConstraint("revision_no > 0", name="ck_draft_revision_no"),)
 
 
-class DraftRevisionProfile(Base):
+class WorkspaceRevisionProfile(Base):
     __tablename__ = "draft_revision_profiles"
 
-    draft_id: Mapped[UUID] = mapped_column(primary_key=True)
+    workspace_id: Mapped[UUID] = mapped_column("draft_id", primary_key=True)
     revision_no: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Identificador da entidade dentro do conteúdo, definido pelo contrato futuro.
     entity_key: Mapped[str] = mapped_column(String, primary_key=True)
@@ -76,11 +56,3 @@ class DraftRevisionProfile(Base):
         ForeignKeyConstraint(["profile_id", "profile_version"], ["cataloging_profile_versions.profile_id", "cataloging_profile_versions.version"]),
     )
 
-
-from sqlalchemy import event
-
-
-@event.listens_for(CatalogingProfileVersion, "before_update")
-@event.listens_for(CatalogingProfileVersion, "before_delete")
-def _prevent_profile_version_changes(mapper: Any, connection: Any, target: CatalogingProfileVersion) -> None:
-    raise ValueError("As versões de perfil são imutáveis")

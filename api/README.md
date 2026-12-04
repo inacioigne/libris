@@ -13,16 +13,19 @@ uv run fastapi dev
 O endpoint `GET /health` responde com `{"status": "ok"}`. A documentação
 interativa da API fica disponível em `/docs`.
 
-## Criar um rascunho bibliográfico
+## Criar um workspace bibliográfico
 
-`POST /bibliographic/drafts` aceita um objeto JSON com os dados ainda
-incompletos do rascunho (inclusive `{}`). Retorna `201 Created`, um corpo
-`{"id": "<UUID>"}`, o cabeçalho `Location` com a URI do rascunho e o
+`POST /bibliographic/workspaces` aceita um objeto JSON com os dados ainda
+incompletos do workspace (inclusive `{}`). Retorna `201 Created`, um corpo
+`{"id": "<UUID>"}`, o cabeçalho `Location` com a URI do workspace e o
 cabeçalho `ETag` com a versão inicial `"1"`.
 
-O conteúdo é persistido no PostgreSQL como primeira revisão. A URI em `Location` identifica o recurso,
-mas sua consulta ainda não foi implementada. O formato dos dados do
-rascunho poderá mudar quando o contrato de catalogação for definido.
+O conteúdo é persistido no PostgreSQL como primeira revisão. A URI em `Location` permite consultar o recurso com `GET`. A resposta inclui
+`id`, `revision`, `content`, `profiles` e `ETag`. `PUT` substitui o conteúdo
+e cria uma revisão; envie o `ETag` atual em `If-Match`. A ausência do
+cabeçalho retorna 428, revisão desatualizada retorna 412 e workspace publicado
+retorna 409. O formato dos dados do
+workspace poderá mudar quando o contrato de catalogação for definido.
 
 ## Executar com Docker Compose
 
@@ -52,8 +55,9 @@ Para iniciar a API fora do Compose, disponibilize um PostgreSQL e configure
 
 ## Modelos de persistência
 
-Os modelos SQLAlchemy em `src/api/models.py` descrevem as tabelas PostgreSQL
-para perfis versionados, rascunhos, revisões e seus vínculos. `owner_id` e
+Os modelos SQLAlchemy em `src/api/cataloging/workspaces/models.py` e
+`src/api/cataloging/profiles/models.py` descrevem as tabelas PostgreSQL
+para perfis versionados, workspaces, revisões e seus vínculos. `owner_id` e
 `author_id` são identificadores opacos enquanto a autenticação não estiver
 implementada; `entity_key` identifica uma entidade no conteúdo da revisão.
 A revisão atual e sua revisão correspondente devem ser gravadas na mesma
@@ -65,3 +69,8 @@ existentes; alterações futuras de esquema exigem migrações. Até existir
 autenticação, o responsável e o autor são registrados como `anonymous`.
 Migrações, autenticação e filtragem de listagem por permissão permanecem para
 uma etapa posterior.
+
+Os nomes físicos legados `drafts`, `draft_revisions`, `draft_revision_profiles`
+e `draft_id` permanecem no PostgreSQL para preservar bancos existentes. A API
+usa `/bibliographic/workspaces`; a antiga URL `/bibliographic/drafts` não está
+disponível. A renomeação física exige uma futura migração de esquema.

@@ -7,17 +7,17 @@
 ## Frente de trabalho em discussão
 Planejar o desenvolvimento do sistema de catalogação e mapear o fluxo
 de criação de uma obra, desde a abertura do formulário até o envio
-do rascunho à API.
+do workspace à API.
 
 ## Pontos de partida para conferir no código
 - Rota do formulário: /admin/catalog/works/new
 - Perfil bibliográfico: work-default.v1.json
 - Vocabulário de idiomas discutido: loc-languages
 - Fluxo a rastrear: carregamento do perfil, preenchimento do formulário,
-  seleção de idioma e envio do rascunho.
+  seleção de idioma e envio do workspace.
 
 ## Questões em aberto
-- Qual é o contrato atual de criação de um rascunho?
-- Quais dados mínimos permitem salvar um rascunho incompleto?
+- Qual é o contrato atual de criação de um workspace?
+- Quais dados mínimos permitem salvar um workspace incompleto?
 - Quando deve começar a persistência e como o usuário retomará a edição?
 - Quais decisões sobre a API e o banco precisam ser tomadas para essa entrega?

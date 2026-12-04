@@ -1,9 +1,9 @@
 from fastapi import FastAPI
 
-from api.drafts import router as drafts_router
+from api.cataloging.workspaces.router import router as workspaces_router
 
 app = FastAPI(title="Libris API")
-app.include_router(drafts_router)
+app.include_router(workspaces_router)
 
 
 @app.get("/health")

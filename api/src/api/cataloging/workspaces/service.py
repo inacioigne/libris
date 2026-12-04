@@ -1,0 +1,49 @@
+from typing import Any
+from uuid import UUID, uuid4
+from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from api.cataloging.workspaces.models import Workspace, WorkspaceRevision, WorkspaceRevisionProfile
+from api.cataloging.workspaces.schemas import WorkspaceContent
+
+
+def create(session: Session, content: dict[str, Any]) -> UUID:
+    workspace_id = uuid4()
+    session.add(Workspace(id=workspace_id, owner_id="anonymous", current_revision=1))
+    session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=1, content=content, author_id="anonymous"))
+    session.commit()
+    return workspace_id
+
+
+def get(session: Session, workspace_id: UUID) -> WorkspaceContent:
+    row = session.execute(select(Workspace, WorkspaceRevision).join(
+        WorkspaceRevision, (WorkspaceRevision.workspace_id == Workspace.id) &
+        (WorkspaceRevision.revision_no == Workspace.current_revision)).where(Workspace.id == workspace_id)).first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Workspace não encontrado")
+    workspace, revision = row
+    profiles = session.scalars(select(WorkspaceRevisionProfile).where(
+        WorkspaceRevisionProfile.workspace_id == workspace_id, WorkspaceRevisionProfile.revision_no == workspace.current_revision)).all()
+    return WorkspaceContent(id=workspace_id, revision=workspace.current_revision, content=revision.content,
+        profiles=[{"entity_key": p.entity_key, "profile_id": p.profile_id, "profile_version": p.profile_version} for p in profiles])
+
+
+def update(session: Session, workspace_id: UUID, content: dict[str, Any], if_match: str | None) -> int:
+    if if_match is None:
+        raise HTTPException(status_code=428, detail="If-Match é obrigatório")
+    workspace = session.scalar(select(Workspace).where(Workspace.id == workspace_id).with_for_update())
+    if workspace is None:
+        raise HTTPException(status_code=404, detail="Workspace não encontrado")
+    if if_match != f'"{workspace.current_revision}"':
+        raise HTTPException(status_code=412, detail="Revisão desatualizada")
+    if workspace.state != "open":
+        raise HTTPException(status_code=409, detail="Workspace publicado não pode ser alterado")
+    profiles = session.scalars(select(WorkspaceRevisionProfile).where(
+        WorkspaceRevisionProfile.workspace_id == workspace_id, WorkspaceRevisionProfile.revision_no == workspace.current_revision)).all()
+    workspace.current_revision += 1
+    session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=workspace.current_revision, content=content, author_id="anonymous"))
+    for profile in profiles:
+        session.add(WorkspaceRevisionProfile(workspace_id=workspace_id, revision_no=workspace.current_revision,
+            entity_key=profile.entity_key, profile_id=profile.profile_id, profile_version=profile.profile_version))
+    session.commit()
+    return workspace.current_revision
