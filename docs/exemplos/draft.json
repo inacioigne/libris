@@ -1,0 +1,11 @@
+{
+  "profileId": "bibframe-work-default",
+  "profileVersion": "1.0.0",
+  "values": {
+    "mainTitle": "Biodiversidade da Amazônia",
+    "subtitle": "Uma introdução à fauna e à flora",
+    "language": [
+      "http://id.loc.gov/vocabulary/languages/por"
+    ]
+  }
+}
