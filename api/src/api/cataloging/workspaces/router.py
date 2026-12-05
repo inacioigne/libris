@@ -5,12 +5,13 @@ from sqlalchemy.orm import Session
 from api.cataloging.workspaces import service
 from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreated
 from api.database import get_session
+from api.auth import Identity, authenticated_identity
 
 router = APIRouter(prefix="/bibliographic/workspaces", tags=["bibliographic workspaces"])
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=WorkspaceCreated)
-def create_workspace(data: dict[str, Any], response: Response, session: Session = Depends(get_session)) -> WorkspaceCreated:
-    workspace_id = service.create(session, data)
+def create_workspace(data: dict[str, Any], response: Response, session: Session = Depends(get_session), identity: Identity = Depends(authenticated_identity)) -> WorkspaceCreated:
+    workspace_id = service.create(session, data, identity.id)
     response.headers["Location"] = f"/bibliographic/workspaces/{workspace_id}"
     response.headers["ETag"] = '"1"'
     return WorkspaceCreated(id=workspace_id)

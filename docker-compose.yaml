@@ -15,12 +15,28 @@ services:
       timeout: 5s
       retries: 10
     restart: unless-stopped
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4.7
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?Configure KEYCLOAK_ADMIN_USER no .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Configure KEYCLOAK_ADMIN_PASSWORD no .env}
+      KC_HOSTNAME: http://localhost:8080
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./keycloak/libris-realm.json:/opt/keycloak/data/import/libris-realm.json:ro
+    restart: unless-stopped
   api:
     build:
       context: ./api
     ports:
       - "${API_PORT:-8000}:8000"
     environment:
+      OIDC_ISSUER: http://localhost:8080/realms/libris
+      OIDC_JWKS_URL: http://keycloak:8080/realms/libris/protocol/openid-connect/certs
+      OIDC_AUDIENCE: libris-api
       POSTGRES_HOST: db
       POSTGRES_DB: ${POSTGRES_DB:-libris}
       POSTGRES_USER: ${POSTGRES_USER:-libris}
@@ -39,3 +55,4 @@ services:
 
 volumes:
   postgres_data:
+  keycloak_data:

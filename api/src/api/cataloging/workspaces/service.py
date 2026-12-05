@@ -7,10 +7,10 @@ from api.cataloging.workspaces.models import Workspace, WorkspaceRevision, Works
 from api.cataloging.workspaces.schemas import WorkspaceContent
 
 
-def create(session: Session, content: dict[str, Any]) -> UUID:
+def create(session: Session, content: dict[str, Any], identity_id: str) -> UUID:
     workspace_id = uuid4()
-    session.add(Workspace(id=workspace_id, owner_id="anonymous", current_revision=1))
-    session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=1, content=content, author_id="anonymous"))
+    session.add(Workspace(id=workspace_id, owner_id=identity_id, current_revision=1))
+    session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=1, content=content, author_id=identity_id))
     session.commit()
     return workspace_id
 
