@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -23,3 +25,12 @@ def list_profiles(entity_type: EntityType | None = None, session: Session = Depe
     if entity_type is not None:
         statement = statement.where(CatalogingProfile.entity_type == entity_type)
     return ProfileList(items=[ProfileSummary.model_validate(row._mapping) for row in session.execute(statement)])
+
+
+@router.get("/{profile_id}/versions/{version}", response_model=dict[str, Any],
+            responses={404: {"description": "Perfil ou versão não encontrado"}})
+def get_profile_version(profile_id: str, version: str, session: Session = Depends(get_session)) -> dict[str, Any]:
+    profile_version = session.get(CatalogingProfileVersion, (profile_id, version))
+    if profile_version is None:
+        raise HTTPException(status_code=404, detail="Perfil ou versão não encontrado")
+    return profile_version.definition

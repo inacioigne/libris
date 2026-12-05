@@ -108,13 +108,21 @@ verificam a propriedade do workspace e não devem ser expostos como serviços de
 `instance` ou `item`. O rótulo vem da definição da versão recomendada; versões
 mais recentes não substituem automaticamente a recomendação.
 
-Não há carga automática de perfis neste checkout. Para preparar dados de teste,
-crie primeiro o perfil sem recomendação, insira sua versão com `definition.label`
-textual e não vazio e atualize `recommended_version` no perfil. A migração não
-escolhe versões para perfis existentes. A fixture de integração em
-`tests/cataloging/test_profiles.py` demonstra a sequência e reverte os dados.
-Execute-a somente em um banco de teste dedicado, já migrado, com as variáveis
-`POSTGRES_*` correspondentes e `LIBRIS_TEST_DATABASE=1`:
+Para importar o perfil inicial depois de aplicar as migrações, na pasta `api`:
+
+```sh
+uv run python -m api.cataloging.profiles.import_profile cataloging_profiles/bibframe-work-default/1.0.0.json
+```
+
+A carga é transacional e idempotente; uma definição diferente para a mesma
+versão é rejeitada. O primeiro perfil importado recebe uma recomendação;
+importações posteriores preservam a recomendação existente. A definição completa
+é consultada no PostgreSQL em
+`GET /cataloging-profiles/bibframe-work-default/versions/1.0.0`.
+
+Execute os testes de integração somente em um banco de teste dedicado, já
+migrado, com as variáveis `POSTGRES_*` correspondentes e
+`LIBRIS_TEST_DATABASE=1`:
 
 ```sh
 uv run python -m unittest discover -s tests -v

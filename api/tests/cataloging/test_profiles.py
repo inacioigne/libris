@@ -73,3 +73,60 @@ class ProfileOpenAPITest(unittest.TestCase):
         self.assertIn('200', operation['responses'])
         self.assertEqual(operation['parameters'][0]['name'], 'entity_type')
         self.assertEqual(operation['parameters'][0]['schema']['anyOf'][0]['enum'], ['work', 'instance', 'item'])
+
+
+class ProfileVersionOpenAPITest(unittest.TestCase):
+    def test_responses(self):
+        operation = app.openapi()['paths']['/cataloging-profiles/{profile_id}/versions/{version}']['get']
+        self.assertIn('200', operation['responses'])
+        self.assertIn('404', operation['responses'])
+
+
+@unittest.skipUnless(os.getenv("LIBRIS_TEST_DATABASE") == "1", "requer PostgreSQL de teste migrado")
+class ProfileVersionTest(unittest.TestCase):
+    def setUp(self):
+        import json
+        from pathlib import Path
+        self.definition = json.loads((Path(__file__).parents[2] / 'cataloging_profiles/bibframe-work-default/1.0.0.json').read_text())
+        self.connection = engine.connect()
+        self.transaction = self.connection.begin()
+        self.session = Session(bind=self.connection)
+        app.dependency_overrides[get_session] = lambda: self.session
+        self.client = TestClient(app)
+
+    def tearDown(self):
+        app.dependency_overrides.clear()
+        self.session.close()
+        self.transaction.rollback()
+        self.connection.close()
+
+    def test_import_and_exact_versions(self):
+        from copy import deepcopy
+        from api.cataloging.profiles.import_profile import import_profile
+        from api.cataloging.profiles.models import CatalogingProfile
+        import_profile(self.session, self.definition)
+        import_profile(self.session, deepcopy(self.definition))
+        second = deepcopy(self.definition)
+        second['version'] = '2.0.0'
+        second['label'] = 'Nova versão'
+        import_profile(self.session, second)
+        profile = self.session.get(CatalogingProfile, self.definition['id'])
+        profile.recommended_version = '2.0.0'
+        self.session.flush()
+        path = '/cataloging-profiles/bibframe-work-default/versions/'
+        first_response = self.client.get(path + '1.0.0')
+        self.assertEqual(first_response.status_code, 200)
+        self.assertEqual(first_response.json(), self.definition)
+        self.assertTrue(first_response.json()['sections'][0]['fields'][0]['fields'])
+        self.assertEqual(first_response.json()['sections'][2]['fields'][0]['lookup']['id'], 'loc-languages')
+        self.assertEqual(self.client.get(path + '2.0.0').json(), second)
+        self.assertEqual(self.client.get(path + 'missing').status_code, 404)
+        self.assertEqual(self.client.get('/cataloging-profiles/missing/versions/1.0.0').status_code, 404)
+        modified = deepcopy(self.definition)
+        modified['label'] = 'Alterada'
+        with self.assertRaises(ValueError):
+            import_profile(self.session, modified)
+        self.assertEqual(self.client.get(path + '1.0.0').json(), self.definition)
+        modified['entity_type'] = 'item'
+        with self.assertRaises(ValueError):
+            import_profile(self.session, modified)
