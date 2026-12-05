@@ -22,7 +22,7 @@ cabeçalho `ETag` com a versão inicial `"1"`.
 
 O conteúdo é persistido no PostgreSQL como primeira revisão. A URI em `Location` permite consultar o recurso com `GET`. A resposta inclui
 `id`, `revision`, `content`, `profiles` e `ETag`. `PUT` substitui o conteúdo
-e cria uma revisão; envie o `ETag` atual em `If-Match`. A ausência do
+e cria uma revisão; envie o token de acesso e o `ETag` atual em `If-Match`. A ausência do
 cabeçalho retorna 428, revisão desatualizada retorna 412 e workspace publicado
 retorna 409. O formato dos dados do
 workspace poderá mudar quando o contrato de catalogação for definido.
@@ -41,7 +41,7 @@ O estado do serviço pode ser consultado com `docker compose ps`, e os logs com
 `docker compose logs -f api`. Para interromper e remover o serviço, execute
 `docker compose down`.
 
-O Compose inicia o PostgreSQL e cria as tabelas existentes antes de iniciar a
+O Compose inicia o PostgreSQL e aplica as migrações Alembic antes de iniciar a
 API. Os dados permanecem no volume `postgres_data` após `docker compose down`.
 As credenciais locais padrão estão em `.env.example`: copie-o para `.env` na
 raiz para personalizá-las antes da primeira inicialização. Alterar credenciais
@@ -51,7 +51,7 @@ Os valores padrão são exclusivos para desenvolvimento local.
 Para iniciar a API fora do Compose, disponibilize um PostgreSQL e configure
 `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER` e
 `POSTGRES_PASSWORD` no ambiente, conforme necessário. Execute
-`uv run python -m api.init_db` na pasta `api` antes de iniciar o servidor.
+`uv run alembic upgrade head` na pasta `api` antes de iniciar o servidor.
 
 ## Modelos de persistência
 
@@ -63,13 +63,13 @@ A revisão atual e sua revisão correspondente devem ser gravadas na mesma
 transação. A proteção de imutabilidade das versões atua nas alterações feitas
 pelo ORM; SQL direto e operações em lote exigem proteção adicional no banco.
 
-O comando de inicialização cria tabelas ausentes, mas não modifica tabelas já
-existentes; alterações futuras de esquema exigem migrações. Registros históricos mantêm `anonymous`. Migrações e filtragem de listagem por permissão permanecem para uma etapa posterior.
+O Alembic cria o esquema inicial ou renomeia as tabelas legadas existentes,
+preservando seus dados. Registros históricos mantêm `anonymous`. A filtragem
+de listagem por permissão permanece para uma etapa posterior.
 
-Os nomes físicos legados `drafts`, `draft_revisions`, `draft_revision_profiles`
-e `draft_id` permanecem no PostgreSQL para preservar bancos existentes. A API
-usa `/bibliographic/workspaces`; a antiga URL `/bibliographic/drafts` não está
-disponível. A renomeação física exige uma futura migração de esquema.
+As tabelas usam os nomes `workspaces`, `workspace_revisions` e
+`workspace_revision_profiles`; a coluna física `draft_id` permanece. A antiga
+URL `/bibliographic/drafts` não está disponível.
 
 ## Autenticação local com Keycloak
 
@@ -99,4 +99,4 @@ API consulta as chaves em `http://keycloak:8080/realms/libris/protocol/openid-co
 Fora do Compose, configure `OIDC_ISSUER`, `OIDC_JWKS_URL` e `OIDC_AUDIENCE`
 conforme necessário. A identidade gravada é um hash estável do par emissor e
 sujeito. Registros históricos anônimos permanecem intactos; GET e PUT ainda não
-implementam autorização e não devem ser expostos como serviços de produção.
+verificam a propriedade do workspace e não devem ser expostos como serviços de produção.

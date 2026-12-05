@@ -86,6 +86,21 @@ class CreateWorkspaceTest(unittest.TestCase):
         self.assertEqual(response.status_code, 422)
         self.session.add.assert_not_called()
 
+    def test_update_uses_authenticated_author(self) -> None:
+        from uuid import uuid4
+        workspace_id = uuid4()
+        self.session.scalar.return_value = Workspace(id=workspace_id, owner_id="old", state="open", current_revision=1)
+        self.session.scalars.return_value.all.return_value = []
+        response = self.client.put(f"/bibliographic/workspaces/{workspace_id}", json={}, headers={"If-Match": '"1"'})
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(self.session.add.call_args.args[0].author_id,
+                         Identity("http://localhost:8080/realms/libris", "user-123").id)
+        self.session.reset_mock()
+        response = self.client.put(f"/bibliographic/workspaces/{workspace_id}", json={},
+                                   headers={"If-Match": '"1"', "Authorization": ""})
+        self.assertEqual(response.status_code, 401)
+        self.session.add.assert_not_called()
+
 
 class WorkspaceServiceTest(unittest.TestCase):
     def setUp(self) -> None:
@@ -98,17 +113,18 @@ class WorkspaceServiceTest(unittest.TestCase):
 
     def test_update_creates_new_revision(self) -> None:
         from api.cataloging.workspaces import service
-        revision = service.update(self.session, self.id, {"title": "Novo"}, '"1"')
+        revision = service.update(self.session, self.id, {"title": "Novo"}, '"1"', "oidc:test")
         self.assertEqual(revision, 2)
         saved = self.session.add.call_args.args[0]
         self.assertEqual((saved.revision_no, saved.content), (2, {"title": "Novo"}))
+        self.assertEqual(saved.author_id, "oidc:test")
         self.session.commit.assert_called_once()
 
     def test_stale_update_is_rejected(self) -> None:
         from fastapi import HTTPException
         from api.cataloging.workspaces import service
         with self.assertRaises(HTTPException) as error:
-            service.update(self.session, self.id, {}, '"2"')
+            service.update(self.session, self.id, {}, '"2"', "oidc:test")
         self.assertEqual(error.exception.status_code, 412)
         self.session.commit.assert_not_called()
 
@@ -116,7 +132,7 @@ class WorkspaceServiceTest(unittest.TestCase):
         from fastapi import HTTPException
         from api.cataloging.workspaces import service
         with self.assertRaises(HTTPException) as error:
-            service.update(self.session, self.id, {}, None)
+            service.update(self.session, self.id, {}, None, "oidc:test")
         self.assertEqual(error.exception.status_code, 428)
         self.session.scalar.assert_not_called()
 
@@ -125,12 +141,13 @@ class WorkspaceContractTest(unittest.TestCase):
     def test_openapi_exposes_workspace_routes(self) -> None:
         paths = app.openapi()["paths"]
         self.assertIn("security", paths["/bibliographic/workspaces"]["post"])
+        self.assertIn("security", paths["/bibliographic/workspaces/{workspace_id}"]["put"])
         self.assertIn("/bibliographic/workspaces", paths)
         self.assertIn("/bibliographic/workspaces/{workspace_id}", paths)
         self.assertNotIn("/bibliographic/drafts", paths)
 
     def test_legacy_storage_mapping_preserves_existing_data(self) -> None:
         from api.cataloging.workspaces.models import Workspace, WorkspaceRevision, WorkspaceRevisionProfile
-        self.assertEqual(Workspace.__tablename__, "drafts")
+        self.assertEqual(Workspace.__tablename__, "workspaces")
         self.assertEqual(WorkspaceRevision.__table__.c.draft_id.name, "draft_id")
         self.assertEqual(WorkspaceRevisionProfile.__table__.c.draft_id.name, "draft_id")

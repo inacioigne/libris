@@ -28,7 +28,7 @@ def get(session: Session, workspace_id: UUID) -> WorkspaceContent:
         profiles=[{"entity_key": p.entity_key, "profile_id": p.profile_id, "profile_version": p.profile_version} for p in profiles])
 
 
-def update(session: Session, workspace_id: UUID, content: dict[str, Any], if_match: str | None) -> int:
+def update(session: Session, workspace_id: UUID, content: dict[str, Any], if_match: str | None, identity_id: str) -> int:
     if if_match is None:
         raise HTTPException(status_code=428, detail="If-Match é obrigatório")
     workspace = session.scalar(select(Workspace).where(Workspace.id == workspace_id).with_for_update())
@@ -41,7 +41,7 @@ def update(session: Session, workspace_id: UUID, content: dict[str, Any], if_mat
     profiles = session.scalars(select(WorkspaceRevisionProfile).where(
         WorkspaceRevisionProfile.workspace_id == workspace_id, WorkspaceRevisionProfile.revision_no == workspace.current_revision)).all()
     workspace.current_revision += 1
-    session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=workspace.current_revision, content=content, author_id="anonymous"))
+    session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=workspace.current_revision, content=content, author_id=identity_id))
     for profile in profiles:
         session.add(WorkspaceRevisionProfile(workspace_id=workspace_id, revision_no=workspace.current_revision,
             entity_key=profile.entity_key, profile_id=profile.profile_id, profile_version=profile.profile_version))

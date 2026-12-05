@@ -12,10 +12,10 @@ from api.database import Base
 
 
 class Workspace(Base):
-    __tablename__ = "drafts"
+    __tablename__ = "workspaces"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    # Identificadores de usuários são opacos até a definição da autenticação.
+    # Identificador opaco derivado do emissor e do sujeito OIDC.
     owner_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
     state: Mapped[str] = mapped_column(String, nullable=False, server_default=text("'open'"))
     current_revision: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -25,25 +25,25 @@ class Workspace(Base):
         CheckConstraint("state IN ('open', 'published')", name="ck_draft_state"),
         CheckConstraint("current_revision > 0", name="ck_draft_current_revision"),
         ForeignKeyConstraint(
-            ["id", "current_revision"], ["draft_revisions.draft_id", "draft_revisions.revision_no"],
+            ["id", "current_revision"], ["workspace_revisions.draft_id", "workspace_revisions.revision_no"],
             name="fk_draft_current_revision", deferrable=True, initially="DEFERRED", use_alter=True,
         ),
     )
 
 
 class WorkspaceRevision(Base):
-    __tablename__ = "draft_revisions"
+    __tablename__ = "workspace_revisions"
 
-    workspace_id: Mapped[UUID] = mapped_column("draft_id", ForeignKey("drafts.id"), primary_key=True)
+    workspace_id: Mapped[UUID] = mapped_column("draft_id", ForeignKey("workspaces.id"), primary_key=True)
     revision_no: Mapped[int] = mapped_column(Integer, primary_key=True)
     content: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     author_id: Mapped[str] = mapped_column(String, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
-    __table_args__ = (CheckConstraint("revision_no > 0", name="ck_draft_revision_no"),)
+    __table_args__ = (CheckConstraint("revision_no > 0", name="ck_workspace_revision_no"),)
 
 
 class WorkspaceRevisionProfile(Base):
-    __tablename__ = "draft_revision_profiles"
+    __tablename__ = "workspace_revision_profiles"
 
     workspace_id: Mapped[UUID] = mapped_column("draft_id", primary_key=True)
     revision_no: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -52,7 +52,7 @@ class WorkspaceRevisionProfile(Base):
     profile_id: Mapped[str] = mapped_column(String, nullable=False)
     profile_version: Mapped[str] = mapped_column(String, nullable=False)
     __table_args__ = (
-        ForeignKeyConstraint(["draft_id", "revision_no"], ["draft_revisions.draft_id", "draft_revisions.revision_no"]),
+        ForeignKeyConstraint(["draft_id", "revision_no"], ["workspace_revisions.draft_id", "workspace_revisions.revision_no"]),
         ForeignKeyConstraint(["profile_id", "profile_version"], ["cataloging_profile_versions.profile_id", "cataloging_profile_versions.version"]),
     )
 

@@ -24,6 +24,7 @@ def read_workspace(workspace_id: UUID, response: Response, session: Session = De
 
 @router.put("/{workspace_id}", status_code=status.HTTP_204_NO_CONTENT)
 def update_workspace(workspace_id: UUID, data: dict[str, Any], response: Response,
-                 if_match: str | None = Header(default=None), session: Session = Depends(get_session)) -> None:
-    revision = service.update(session, workspace_id, data, if_match)
+                 if_match: str | None = Header(default=None), session: Session = Depends(get_session),
+                 identity: Identity = Depends(authenticated_identity)) -> None:
+    revision = service.update(session, workspace_id, data, if_match, identity.id)
     response.headers["ETag"] = f'"{revision}"'

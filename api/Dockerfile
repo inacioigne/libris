@@ -5,6 +5,8 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /uvx /bin/
 WORKDIR /app
 
 COPY pyproject.toml uv.lock README.md ./
+COPY alembic.ini ./
+COPY migrations ./migrations
 COPY src ./src
 RUN uv sync --locked --no-dev
 
