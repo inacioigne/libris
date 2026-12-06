@@ -9,3 +9,18 @@ class VocabularySummary(BaseModel):
 
 class VocabularyList(BaseModel):
     items: list[VocabularySummary]
+
+
+class VocabularyConceptOption(BaseModel):
+    uri: str
+    code: str | None
+    label: str
+    label_lang: str | None
+    status: str
+
+
+class VocabularyConceptList(BaseModel):
+    items: list[VocabularyConceptOption]
+    limit: int
+    offset: int
+    has_more: bool

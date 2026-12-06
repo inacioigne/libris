@@ -60,3 +60,59 @@ class VocabularyOpenAPITest(unittest.TestCase):
         self.assertNotIn('/vocabularies/', schema['paths'])
         self.assertEqual(operation['responses']['200']['content']['application/json']['schema']['$ref'],
                          '#/components/schemas/VocabularyList')
+
+
+@unittest.skipUnless(os.getenv("LIBRIS_TEST_DATABASE") == "1", "requer PostgreSQL de teste migrado")
+class VocabularyConceptTest(unittest.TestCase):
+    def setUp(self):
+        VocabularyListTest.setUp(self)
+        for statement in [
+            "INSERT INTO vocabularies VALUES ('loc-languages', 'Idiomas', 'scheme', 'source')",
+            "INSERT INTO vocabulary_versions (vocabulary_id, version, source_uri, checksum) VALUES ('loc-languages', 'old', 'source', 'old'), ('loc-languages', 'new', 'source', 'new')",
+            "INSERT INTO vocabulary_concepts VALUES ('loc-languages', 'uri:a'), ('loc-languages', 'uri:b'), ('loc-languages', 'uri:c'), ('loc-languages', 'uri:d')",
+            """INSERT INTO vocabulary_version_concepts VALUES
+                ('loc-languages', 'old', 'uri:a', 'por', 'active', '{"pt":{"preferred":"Português","alternative":["Lusitano", "Portuguese"]},"en":{"preferred":"Portuguese"}}'),
+                ('loc-languages', 'old', 'uri:b', 'other', 'active', '{"en":{"preferred":"Portuguese"}}'),
+                ('loc-languages', 'old', 'uri:c', NULL, 'active', '{}'),
+                ('loc-languages', 'old', 'uri:d', 'gone', 'deprecated', '{"pt":{"preferred":"Lusitano"}}'),
+                ('loc-languages', 'new', 'uri:a', 'changed', 'active', '{"pt":{"preferred":"Novo"}}')""",
+        ]:
+            self.connection.execute(text(statement))
+
+    tearDown = VocabularyListTest.tearDown
+
+    def test_version_search_and_fallback(self):
+        url = '/vocabularies/loc-languages/concepts'
+        response = self.client.get(url, params={'version': 'old', 'q': ' POR ', 'lang': 'pt-BR'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['items'][0], {'uri': 'uri:a', 'code': 'por', 'label': 'Português',
+                                                       'label_lang': 'pt', 'status': 'active'})
+        self.assertEqual(self.client.get(url, params={'version': 'old', 'q': 'Lusitano'}).json()['items'][0]['uri'], 'uri:a')
+        self.assertEqual(self.client.get(url, params={'version': 'new', 'q': 'por'}).json()['items'], [])
+        for term in ('%', '_'):
+            self.assertEqual(self.client.get(url, params={'version': 'old', 'q': term}).json()['items'], [])
+        self.assertEqual(self.client.get(url, params={'version': 'missing'}).status_code, 404)
+        self.assertEqual(self.client.get('/vocabularies/missing/concepts', params={'version': 'old'}).status_code, 404)
+        self.assertEqual(self.client.get(url).status_code, 422)
+        self.assertEqual(self.client.get(url, params={'version': 'old', 'limit': 0}).status_code, 422)
+
+    def test_pagination_and_exact_label(self):
+        url = '/vocabularies/loc-languages/concepts'
+        first = self.client.get(url, params={'version': 'old', 'q': 'Portuguese', 'limit': 1}).json()
+        second = self.client.get(url, params={'version': 'old', 'q': 'Portuguese', 'limit': 1, 'offset': 1}).json()
+        self.assertTrue(first['has_more'])
+        self.assertFalse(second['has_more'])
+        self.assertEqual([first['items'][0]['uri'], second['items'][0]['uri']], ['uri:a', 'uri:b'])
+        all_items = self.client.get(url, params={'version': 'old'}).json()['items']
+        self.assertEqual([item['uri'] for item in all_items], ['uri:a', 'uri:b', 'uri:c'])
+        self.assertEqual(all_items[-1]['label'], 'uri:c')
+        self.assertIsNone(all_items[-1]['label_lang'])
+
+
+class VocabularyConceptOpenAPITest(unittest.TestCase):
+    def test_contract(self):
+        operation = app.openapi()['paths']['/vocabularies/{vocabulary_id}/concepts']['get']
+        self.assertEqual(operation['responses']['200']['content']['application/json']['schema']['$ref'],
+                         '#/components/schemas/VocabularyConceptList')
+        self.assertIn('404', operation['responses'])
+        self.assertIn('422', operation['responses'])
