@@ -1,3 +1,4 @@
+from api.cataloging.works import models as work_models  # noqa: F401
 from alembic import context
 
 from api.cataloging.profiles import models as profile_models  # noqa: F401

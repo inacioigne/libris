@@ -1,0 +1,32 @@
+{
+  "title": {
+    "main_title": "Dom Casmurro",
+    "subtitle": "Memórias de um ciumento"
+  },
+  "variant_titles": [
+    {
+      "main_title": "Dom Casmurro: memórias de um ciumento"
+    }
+  ],
+  "contributions": [
+    {
+      "agent": "http://id.loc.gov/authorities/names/n79032879",
+      "roles": [
+        "http://id.loc.gov/vocabulary/relators/aut"
+      ]
+    }
+  ],
+  "language": [
+    "http://id.loc.gov/vocabulary/languages/por"
+  ],
+  "content_types": [
+    "http://id.loc.gov/vocabulary/contentTypes/txt"
+  ],
+  "summaries": [
+    {
+      "text": "Romance narrado por Bentinho, que relembra sua relação com Capitu."
+    }
+  ],
+  "subjects": [],
+  "genre_forms": []
+}

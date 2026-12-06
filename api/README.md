@@ -65,7 +65,7 @@ pelo ORM; SQL direto e operações em lote exigem proteção adicional no banco.
 
 O Alembic cria o esquema inicial ou renomeia as tabelas legadas existentes,
 preservando seus dados. Registros históricos mantêm `anonymous`. A filtragem
-de listagem por permissão permanece para uma etapa posterior.
+de listagem usa a identidade autenticada como proprietária.
 
 As tabelas usam os nomes `workspaces`, `workspace_revisions` e
 `workspace_revision_profiles`; a coluna física `draft_id` permanece. A antiga
@@ -94,6 +94,16 @@ curl -i http://localhost:8000/bibliographic/workspaces \
 ```
 
 A primeira chamada retorna 201, `Location` e `ETag`; a segunda retorna 401.
+Para listar os próprios workspaces e retomar um deles pelo ID:
+
+```sh
+curl -i 'http://localhost:8000/bibliographic/workspaces?limit=20&offset=0' \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+A resposta contém `items`, `total`, `limit` e `offset`; os itens trazem estado,
+revisão atual e datas, ordenados pela atualização mais recente. O conteúdo
+completo pode ser consultado pelo ID retornado.
 O emissor exato é `http://localhost:8080/realms/libris`; dentro do Compose a
 API consulta as chaves em `http://keycloak:8080/realms/libris/protocol/openid-connect/certs`.
 Fora do Compose, configure `OIDC_ISSUER`, `OIDC_JWKS_URL` e `OIDC_AUDIENCE`
@@ -127,3 +137,31 @@ migrado, com as variáveis `POSTGRES_*` correspondentes e
 ```sh
 uv run python -m unittest discover -s tests -v
 ```
+
+## Buscar obras no catálogo
+
+`GET /works` aceita exatamente um dos filtros: `q`, trecho de título ou nome
+ de agente, ou `isbn`, ISBN-10/13 com dígito verificador válido. Por exemplo:
+
+```sh
+curl 'http://localhost:8000/works?q=Machado&limit=20&offset=0'
+curl 'http://localhost:8000/works?isbn=978-85-359-1484-9'
+```
+
+A resposta contém `items`, `total`, `limit` e `offset`, ordenados por título e
+ID. A busca por ISBN inclui somente as instâncias correspondentes. Filtros
+inválidos retornam 422; ausência de resultados retorna 200 com `items` vazio.
+A busca lê as tabelas de catálogo e não inclui revisões de workspaces. Essas
+ tabelas são novas: a publicação de workspaces nelas ainda não foi implementada.
+
+## Reaproveitar obra ou edição
+
+A partir do `id` retornado por `GET /works`, consulte `GET /works/{work_id}`
+e `GET /works/{work_id}/instances?limit=20&offset=0`. A lista é ordenada pelo
+ID da instância e usa `items`, `total`, `limit` e `offset`. Cada item contém
+`work_id`, metadados da edição e `isbn` como lista (vazia quando não há ISBN);
+metadados opcionais ausentes são `null`. Consulte a edição escolhida por
+`GET /instances/{instance_id}` e use seu `id` no fluxo posterior de exemplar.
+Obra ou instância inexistente retorna 404; UUID ou paginação inválidos retornam
+422. Como na busca, essas rotas consultam o catálogo sem exigir autenticação e
+não incluem rascunhos de workspaces.

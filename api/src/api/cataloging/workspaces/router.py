@@ -1,9 +1,9 @@
 from typing import Any
 from uuid import UUID
-from fastapi import APIRouter, Depends, Header, Response, status
+from fastapi import APIRouter, Depends, Header, Query, Response, status
 from sqlalchemy.orm import Session
-from api.cataloging.workspaces import service
-from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreated
+from api.cataloging.workspaces import service, validation
+from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreated, WorkspaceList, WorkspaceValidation
 from api.database import get_session
 from api.auth import Identity, authenticated_identity
 
@@ -15,6 +15,11 @@ def create_workspace(data: dict[str, Any], response: Response, session: Session 
     response.headers["Location"] = f"/bibliographic/workspaces/{workspace_id}"
     response.headers["ETag"] = '"1"'
     return WorkspaceCreated(id=workspace_id)
+
+@router.get("", response_model=WorkspaceList)
+def list_workspaces(limit: int = Query(default=20, ge=1, le=100), offset: int = Query(default=0, ge=0),
+                    session: Session = Depends(get_session), identity: Identity = Depends(authenticated_identity)) -> WorkspaceList:
+    return service.list_workspaces(session, identity.id, limit, offset)
 
 @router.get("/{workspace_id}", response_model=WorkspaceContent)
 def read_workspace(workspace_id: UUID, response: Response, session: Session = Depends(get_session)) -> WorkspaceContent:
@@ -28,3 +33,10 @@ def update_workspace(workspace_id: UUID, data: dict[str, Any], response: Respons
                  identity: Identity = Depends(authenticated_identity)) -> None:
     revision = service.update(session, workspace_id, data, if_match, identity.id)
     response.headers["ETag"] = f'"{revision}"'
+
+@router.post("/{workspace_id}/validation", response_model=WorkspaceValidation,
+             responses={404: {"description": "Workspace não encontrado"},
+                        503: {"description": "Perfil indisponível ou inválido"}})
+def validate_workspace(workspace_id: UUID, session: Session = Depends(get_session),
+                       identity: Identity = Depends(authenticated_identity)) -> WorkspaceValidation:
+    return validation.validate(session, workspace_id, identity.id)

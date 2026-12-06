@@ -1,10 +1,10 @@
 from typing import Any
 from uuid import UUID, uuid4
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from api.cataloging.workspaces.models import Workspace, WorkspaceRevision, WorkspaceRevisionProfile
-from api.cataloging.workspaces.schemas import WorkspaceContent
+from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceList, WorkspaceSummary
 
 
 def create(session: Session, content: dict[str, Any], identity_id: str) -> UUID:
@@ -13,6 +13,17 @@ def create(session: Session, content: dict[str, Any], identity_id: str) -> UUID:
     session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=1, content=content, author_id=identity_id))
     session.commit()
     return workspace_id
+
+
+def list_workspaces(session: Session, identity_id: str, limit: int, offset: int) -> WorkspaceList:
+    owner = Workspace.owner_id == identity_id
+    total = session.scalar(select(func.count()).select_from(Workspace).where(owner))
+    rows = session.execute(
+        select(Workspace.id, Workspace.state, Workspace.current_revision, Workspace.created_at, Workspace.updated_at)
+        .where(owner).order_by(Workspace.updated_at.desc(), Workspace.id.desc()).limit(limit).offset(offset)
+    ).all()
+    return WorkspaceList(items=[WorkspaceSummary(id=row.id, state=row.state, revision=row.current_revision,
+        created_at=row.created_at, updated_at=row.updated_at) for row in rows], total=total, limit=limit, offset=offset)
 
 
 def get(session: Session, workspace_id: UUID) -> WorkspaceContent:

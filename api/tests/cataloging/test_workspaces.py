@@ -1,4 +1,5 @@
 import unittest
+import os
 from unittest.mock import Mock
 from datetime import datetime, timedelta, timezone
 
@@ -45,6 +46,15 @@ class CreateWorkspaceTest(unittest.TestCase):
                 self.assertEqual(response.headers["www-authenticate"], "Bearer")
         self.session.add.assert_not_called()
         self.session.commit.assert_not_called()
+
+    def test_list_requires_valid_token_and_valid_pagination(self):
+        for token in ("", "Bearer invalid"):
+            response = self.client.get("/bibliographic/workspaces", headers={"Authorization": token})
+            self.assertEqual(response.status_code, 401)
+            self.assertEqual(response.headers["www-authenticate"], "Bearer")
+        for query in ("limit=0", "limit=101", "limit=bad", "offset=-1", "offset=bad"):
+            self.assertEqual(self.client.get(f"/bibliographic/workspaces?{query}").status_code, 422)
+        self.session.execute.assert_not_called()
 
     def test_unavailable_provider_fails_closed(self):
         jwks = Mock()
@@ -141,6 +151,11 @@ class WorkspaceContractTest(unittest.TestCase):
     def test_openapi_exposes_workspace_routes(self) -> None:
         paths = app.openapi()["paths"]
         self.assertIn("security", paths["/bibliographic/workspaces"]["post"])
+        operation = paths["/bibliographic/workspaces"]["get"]
+        self.assertIn("security", operation)
+        self.assertEqual(operation["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
+                         "#/components/schemas/WorkspaceList")
+        self.assertIn("WorkspaceSummary", app.openapi()["components"]["schemas"])
         self.assertIn("security", paths["/bibliographic/workspaces/{workspace_id}"]["put"])
         self.assertIn("/bibliographic/workspaces", paths)
         self.assertIn("/bibliographic/workspaces/{workspace_id}", paths)
@@ -151,3 +166,49 @@ class WorkspaceContractTest(unittest.TestCase):
         self.assertEqual(Workspace.__tablename__, "workspaces")
         self.assertEqual(WorkspaceRevision.__table__.c.draft_id.name, "draft_id")
         self.assertEqual(WorkspaceRevisionProfile.__table__.c.draft_id.name, "draft_id")
+
+
+@unittest.skipUnless(os.getenv("LIBRIS_TEST_DATABASE") == "1", "requer PostgreSQL de teste migrado")
+class WorkspaceListIntegrationTest(unittest.TestCase):
+    make_token = CreateWorkspaceTest.make_token
+
+    def setUp(self):
+        CreateWorkspaceTest.setUp(self)
+        from api.database import engine
+        from sqlalchemy.orm import Session
+        self.connection = engine.connect()
+        self.transaction = self.connection.begin()
+        self.session = Session(bind=self.connection)
+        app.dependency_overrides[get_session] = lambda: self.session
+        self.addCleanup(self.connection.close)
+        self.addCleanup(self.transaction.rollback)
+        self.addCleanup(self.session.close)
+
+    def test_listing_owner_pagination_order_and_revision(self):
+        ids = []
+        for subject in ("user-123", "user-123", "user-123", "other"):
+            token = self.make_token(sub=subject)
+            response = self.client.post("/bibliographic/workspaces", json={}, headers={"Authorization": f"Bearer {token}"})
+            self.assertEqual(response.status_code, 201)
+            ids.append(response.json()["id"])
+        from sqlalchemy import update
+        timestamp = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        self.session.execute(update(Workspace).where(Workspace.id.in_([UUID(value) for value in ids]))
+                             .values(updated_at=timestamp))
+        self.session.flush()
+        expected = sorted(ids[:3], reverse=True)
+        first = self.client.get("/bibliographic/workspaces?limit=2").json()
+        self.assertEqual((first["total"], first["limit"], first["offset"]), (3, 2, 0))
+        self.assertEqual([item["id"] for item in first["items"]], expected[:2])
+        self.assertEqual(set(first["items"][0]), {"id", "state", "revision", "created_at", "updated_at"})
+        self.assertEqual(first["items"][0]["state"], "open")
+        self.assertEqual([item["id"] for item in self.client.get("/bibliographic/workspaces?limit=2&offset=2").json()["items"]], expected[2:])
+        self.assertEqual(self.client.get("/bibliographic/workspaces?offset=50").json(),
+                         {"items": [], "total": 3, "limit": 20, "offset": 50})
+        other = self.client.get("/bibliographic/workspaces", headers={"Authorization": f"Bearer {self.make_token(sub='other')}"}).json()
+        self.assertEqual((other["total"], other["items"][0]["id"]), (1, ids[3]))
+        empty = self.client.get("/bibliographic/workspaces", headers={"Authorization": f"Bearer {self.make_token(sub='empty')}"}).json()
+        self.assertEqual(empty, {"items": [], "total": 0, "limit": 20, "offset": 0})
+        self.assertEqual(self.client.put(f"/bibliographic/workspaces/{expected[-1]}", json={"title": "Novo"}, headers={"If-Match": '"1"'}).status_code, 204)
+        updated = self.client.get("/bibliographic/workspaces").json()["items"][0]
+        self.assertEqual((updated["id"], updated["revision"]), (expected[-1], 2))
