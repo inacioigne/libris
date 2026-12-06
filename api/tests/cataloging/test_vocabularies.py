@@ -96,6 +96,23 @@ class VocabularyConceptTest(unittest.TestCase):
         self.assertEqual(self.client.get(url).status_code, 422)
         self.assertEqual(self.client.get(url, params={'version': 'old', 'limit': 0}).status_code, 422)
 
+    def test_resolve_exact_version_and_uri(self):
+        url = '/vocabularies/loc-languages/concepts/resolve'
+        self.connection.execute(text("UPDATE vocabulary_version_concepts SET status = 'deprecated' WHERE version = 'new' AND concept_uri = 'uri:a'"))
+        uri = 'http://example.org/path/to#fragment'
+        self.connection.execute(text("INSERT INTO vocabulary_concepts VALUES ('loc-languages', :uri)"), {'uri': uri})
+        self.connection.execute(text("INSERT INTO vocabulary_version_concepts VALUES ('loc-languages', 'old', :uri, NULL, 'active', '{}')"), {'uri': uri})
+        old = self.client.get(url, params={'version': 'old', 'uri': 'uri:a', 'lang': 'pt-BR'})
+        self.assertEqual(old.json(), {'uri': 'uri:a', 'code': 'por', 'label': 'Português', 'label_lang': 'pt', 'status': 'active'})
+        new = self.client.get(url, params={'version': 'new', 'uri': 'uri:a', 'lang': 'pt-BR'})
+        self.assertEqual(new.json(), {'uri': 'uri:a', 'code': 'changed', 'label': 'Novo', 'label_lang': 'pt', 'status': 'deprecated'})
+        response = self.client.get(url, params={'version': 'old', 'uri': uri})
+        self.assertEqual(response.json(), {'uri': uri, 'code': None, 'label': uri, 'label_lang': None, 'status': 'active'})
+        self.assertEqual(self.client.get(url, params={'version': 'new', 'uri': uri}).status_code, 404)
+        self.assertEqual(self.client.get(url, params={'version': 'old', 'uri': uri.replace('http:', 'https:')}).status_code, 404)
+        for params in ({}, {'version': 'old'}, {'uri': 'uri:a'}, {'version': ' ', 'uri': 'uri:a'}, {'version': 'old', 'uri': ' '}):
+            self.assertEqual(self.client.get(url, params=params).status_code, 422)
+
     def test_pagination_and_exact_label(self):
         url = '/vocabularies/loc-languages/concepts'
         first = self.client.get(url, params={'version': 'old', 'q': 'Portuguese', 'limit': 1}).json()
@@ -114,5 +131,12 @@ class VocabularyConceptOpenAPITest(unittest.TestCase):
         operation = app.openapi()['paths']['/vocabularies/{vocabulary_id}/concepts']['get']
         self.assertEqual(operation['responses']['200']['content']['application/json']['schema']['$ref'],
                          '#/components/schemas/VocabularyConceptList')
+        self.assertIn('404', operation['responses'])
+        self.assertIn('422', operation['responses'])
+
+    def test_resolve_contract(self):
+        operation = app.openapi()['paths']['/vocabularies/{vocabulary_id}/concepts/resolve']['get']
+        self.assertEqual(operation['responses']['200']['content']['application/json']['schema']['$ref'],
+                         '#/components/schemas/VocabularyConceptOption')
         self.assertIn('404', operation['responses'])
         self.assertIn('422', operation['responses'])
