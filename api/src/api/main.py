@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from api.cataloging.works.router import router as works_router, instances_router
 from api.cataloging.profiles.router import router as profiles_router
+from api.cataloging.vocabularies.router import router as vocabularies_router
 from api.cataloging.workspaces.router import router as workspaces_router
 
 app = FastAPI(title="Libris API")
@@ -9,6 +10,7 @@ app.include_router(workspaces_router)
 app.include_router(works_router)
 app.include_router(instances_router)
 app.include_router(profiles_router)
+app.include_router(vocabularies_router)
 
 
 @app.get("/health")
