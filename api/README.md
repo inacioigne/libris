@@ -165,3 +165,29 @@ metadados opcionais ausentes são `null`. Consulte a edição escolhida por
 Obra ou instância inexistente retorna 404; UUID ou paginação inválidos retornam
 422. Como na busca, essas rotas consultam o catálogo sem exigir autenticação e
 não incluem rascunhos de workspaces.
+
+## Importar vocabulários controlados
+
+Após aplicar as migrações, execute na pasta `api`:
+
+```sh
+uv run python -m api.cataloging.vocabularies.import_vocabulary \
+  cataloging_profiles/vocabularies/languages.madsrdf.ttl \
+  --vocabulary-id loc-languages --version 1.0.0 --label "Idiomas" \
+  --scheme-uri http://id.loc.gov/vocabulary/languages \
+  --source-uri https://id.loc.gov/download/vocabulary/languages.madsrdf.ttl.gz
+```
+
+Acrescente `--dry-run` para validar o arquivo local e exibir seu SHA-256 e as
+contagens sem conectar ao banco. A URI de origem é apenas metadado; a entrada é
+sempre o arquivo local. `1.0.0` é uma versão local de exemplo, informada pelo
+operador, e não uma versão declarada pela Library of Congress. Para importar
+uma nova edição, informe outra versão e o novo arquivo: as edições anteriores
+permanecem disponíveis. A mesma versão e checksum é idempotente; outro checksum
+para a mesma versão é rejeitado.
+
+O leitor seleciona autoridades associadas ao esquema e autoridades
+ descontinuadas de suas coleções compartilhadas. Literais sem idioma usam `und`;
+variantes sem preferido no mesmo idioma promovem a primeira variante ordenada a
+preferida e geram aviso. Preferidos distintos para um mesmo idioma são rejeitados.
+As URIs são preservadas literalmente.
