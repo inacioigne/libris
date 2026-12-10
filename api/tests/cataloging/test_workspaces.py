@@ -13,12 +13,20 @@ from fastapi.testclient import TestClient
 
 from api.database import get_session
 from api.main import app
-from api.cataloging.workspaces.models import Workspace, WorkspaceRevision
+from api.cataloging.workspaces.models import Workspace, WorkspaceRevision, WorkspaceRevisionProfile
+
+
+BINDING = {"entity_key": "$", "profile_id": "bibframe-work-default", "profile_version": "1.0.0"}
+
+def payload(content):
+    return {"content": content, "profiles": [BINDING]}
 
 
 class CreateWorkspaceTest(unittest.TestCase):
     def setUp(self) -> None:
         self.session = Mock()
+        from types import SimpleNamespace
+        self.session.get.side_effect = lambda model, key: SimpleNamespace(entity_type="work")
         app.dependency_overrides[get_session] = lambda: self.session
         self.key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         jwks = Mock()
@@ -60,7 +68,7 @@ class CreateWorkspaceTest(unittest.TestCase):
         jwks = Mock()
         jwks.get_signing_key_from_jwt.side_effect = PyJWKClientConnectionError("internal detail")
         app.dependency_overrides[get_jwks_client] = lambda: jwks
-        response = self.client.post("/bibliographic/workspaces", json={})
+        response = self.client.post("/bibliographic/workspaces", json=payload({}))
         self.assertEqual(response.status_code, 503)
         self.assertNotIn("internal detail", response.text)
         self.session.add.assert_not_called()
@@ -68,12 +76,14 @@ class CreateWorkspaceTest(unittest.TestCase):
 
     def test_creates_incomplete_workspace(self) -> None:
         data = {"title": "Uma obra", "language": None}
-        response = self.client.post("/bibliographic/workspaces", json=data)
+        response = self.client.post("/bibliographic/workspaces", json=payload(data))
         self.assertEqual(response.status_code, 201)
         workspace_id = UUID(response.json()["id"])
         self.assertEqual(response.headers["location"], f"/bibliographic/workspaces/{workspace_id}")
         self.assertEqual(response.headers["etag"], '"1"')
-        workspace, revision = (call.args[0] for call in self.session.add.call_args_list)
+        workspace, revision, binding = (call.args[0] for call in self.session.add.call_args_list)
+        self.assertIsInstance(binding, WorkspaceRevisionProfile)
+        self.assertEqual((binding.entity_key, binding.profile_id, binding.profile_version), ("$", BINDING["profile_id"], "1.0.0"))
         self.assertIsInstance(workspace, Workspace)
         self.assertIsInstance(revision, WorkspaceRevision)
         self.assertEqual(workspace.id, workspace_id)
@@ -85,11 +95,28 @@ class CreateWorkspaceTest(unittest.TestCase):
         self.session.commit.assert_called_once()
 
     def test_empty_workspaces_get_distinct_ids(self) -> None:
-        first = self.client.post("/bibliographic/workspaces", json={})
-        second = self.client.post("/bibliographic/workspaces", json={})
+        first = self.client.post("/bibliographic/workspaces", json=payload({}))
+        second = self.client.post("/bibliographic/workspaces", json=payload({}))
         self.assertEqual(first.status_code, 201)
         self.assertEqual(second.status_code, 201)
         self.assertNotEqual(first.json()["id"], second.json()["id"])
+
+    def test_requires_valid_profile_binding(self):
+        for data in ({}, {"content": {}, "profiles": []},
+                     {"content": {}, "profiles": [{**BINDING, "entity_key": "other"}]},
+                     {"content": {}, "profiles": [BINDING, BINDING]}):
+            with self.subTest(data=data):
+                self.assertEqual(self.client.post("/bibliographic/workspaces", json=data).status_code, 422)
+        self.session.add.assert_not_called()
+
+    def test_rejects_missing_or_incompatible_profile(self):
+        from types import SimpleNamespace
+        for result in (None, SimpleNamespace(entity_type="instance")):
+            self.session.get.return_value = result
+            self.session.get.side_effect = None
+            self.assertEqual(self.client.post("/bibliographic/workspaces", json=payload({})).status_code, 422)
+        self.session.add.assert_not_called()
+        self.session.commit.assert_not_called()
 
     def test_rejects_non_object_body(self) -> None:
         response = self.client.post("/bibliographic/workspaces", json=["invalid"])
@@ -175,6 +202,9 @@ class WorkspaceListIntegrationTest(unittest.TestCase):
     def setUp(self):
         CreateWorkspaceTest.setUp(self)
         from api.database import engine
+        from api.cataloging.profiles.import_profile import import_profile
+        from pathlib import Path
+        import json
         from sqlalchemy.orm import Session
         self.connection = engine.connect()
         self.transaction = self.connection.begin()
@@ -183,12 +213,13 @@ class WorkspaceListIntegrationTest(unittest.TestCase):
         self.addCleanup(self.connection.close)
         self.addCleanup(self.transaction.rollback)
         self.addCleanup(self.session.close)
+        import_profile(self.session, json.loads((Path(__file__).parents[2] / "cataloging_profiles/bibframe-work-default/1.0.0.json").read_text()))
 
     def test_listing_owner_pagination_order_and_revision(self):
         ids = []
         for subject in ("user-123", "user-123", "user-123", "other"):
             token = self.make_token(sub=subject)
-            response = self.client.post("/bibliographic/workspaces", json={}, headers={"Authorization": f"Bearer {token}"})
+            response = self.client.post("/bibliographic/workspaces", json=payload({}), headers={"Authorization": f"Bearer {token}"})
             self.assertEqual(response.status_code, 201)
             ids.append(response.json()["id"])
         from sqlalchemy import update
@@ -212,3 +243,21 @@ class WorkspaceListIntegrationTest(unittest.TestCase):
         self.assertEqual(self.client.put(f"/bibliographic/workspaces/{expected[-1]}", json={"title": "Novo"}, headers={"If-Match": '"1"'}).status_code, 204)
         updated = self.client.get("/bibliographic/workspaces").json()["items"][0]
         self.assertEqual((updated["id"], updated["revision"]), (expected[-1], 2))
+
+    def test_create_validate_and_preserve_profile_on_update(self):
+        created = self.client.post('/bibliographic/workspaces', json=payload({}))
+        self.assertEqual(created.status_code, 201)
+        path = created.headers['location']
+        self.assertEqual(self.client.get(path).json()['profiles'], [BINDING])
+        invalid = self.client.post(path + '/validation')
+        self.assertEqual(invalid.status_code, 200)
+        self.assertFalse(invalid.json()['valid'])
+        self.assertEqual(invalid.json()['errors'][0]['field'], '/title')
+        saved = self.client.put(path, json={'title': {'main_title': 'Dom Casmurro'}},
+                                headers={'If-Match': created.headers['etag']})
+        self.assertEqual(saved.status_code, 204)
+        self.assertEqual(self.client.get(path).json()['profiles'], [BINDING])
+        validated = self.client.post(path + '/validation')
+        self.assertEqual(validated.status_code, 200)
+        self.assertTrue(validated.json()['valid'])
+        self.assertEqual(validated.json()['revision'], 2)

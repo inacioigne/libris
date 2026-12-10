@@ -3,14 +3,14 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, Query, Response, status
 from sqlalchemy.orm import Session
 from api.cataloging.workspaces import service, validation
-from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreated, WorkspaceList, WorkspaceValidation
+from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreate, WorkspaceCreated, WorkspaceList, WorkspaceValidation
 from api.database import get_session
 from api.auth import Identity, authenticated_identity
 
 router = APIRouter(prefix="/bibliographic/workspaces", tags=["bibliographic workspaces"])
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=WorkspaceCreated)
-def create_workspace(data: dict[str, Any], response: Response, session: Session = Depends(get_session), identity: Identity = Depends(authenticated_identity)) -> WorkspaceCreated:
+def create_workspace(data: WorkspaceCreate, response: Response, session: Session = Depends(get_session), identity: Identity = Depends(authenticated_identity)) -> WorkspaceCreated:
     workspace_id = service.create(session, data, identity.id)
     response.headers["Location"] = f"/bibliographic/workspaces/{workspace_id}"
     response.headers["ETag"] = '"1"'

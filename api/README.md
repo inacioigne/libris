@@ -15,8 +15,16 @@ interativa da API fica disponível em `/docs`.
 
 ## Criar um workspace bibliográfico
 
-`POST /bibliographic/workspaces` aceita um objeto JSON com os dados ainda
-incompletos do workspace (inclusive `{}`). Retorna `201 Created`, um corpo
+`POST /bibliographic/workspaces` exige conteúdo e um perfil de obra existente,
+com versão explícita e `entity_key` igual a `$`. O conteúdo pode ser incompleto
+ou vazio. Por exemplo:
+
+```json
+{"content": {}, "profiles": [{"entity_key": "$", "profile_id": "bibframe-work-default", "profile_version": "1.0.0"}]}
+```
+
+Importe a versão do perfil antes de criar o workspace. A API responde `422` se
+o vínculo estiver ausente, for inválido ou a versão não existir. Retorna `201 Created`, um corpo
 `{"id": "<UUID>"}`, o cabeçalho `Location` com a URI do workspace e o
 cabeçalho `ETag` com a versão inicial `"1"`.
 
@@ -88,7 +96,7 @@ O script usa Authorization Code com PKCE e recebe o retorno em
 TOKEN='cole-o-token-de-acesso'
 curl -i http://localhost:8000/bibliographic/workspaces \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"title":"Uma obra","language":null}'
+  -d '{"content":{"title":{}},"profiles":[{"entity_key":"$","profile_id":"bibframe-work-default","profile_version":"1.0.0"}]}'
 curl -i http://localhost:8000/bibliographic/workspaces \
   -H 'Content-Type: application/json' -d '{}'
 ```

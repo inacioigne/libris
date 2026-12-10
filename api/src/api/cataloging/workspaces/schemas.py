@@ -1,7 +1,19 @@
 from typing import Any
 from datetime import datetime
 from uuid import UUID
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
+from typing import Literal
+
+class ProfileBinding(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    entity_key: Literal['$']
+    profile_id: str = Field(min_length=1)
+    profile_version: str = Field(min_length=1)
+
+class WorkspaceCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    content: dict[str, Any]
+    profiles: list[ProfileBinding] = Field(min_length=1, max_length=1)
 
 class WorkspaceCreated(BaseModel):
     id: UUID

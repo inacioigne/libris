@@ -4,13 +4,23 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from api.cataloging.workspaces.models import Workspace, WorkspaceRevision, WorkspaceRevisionProfile
-from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceList, WorkspaceSummary
+from api.cataloging.profiles.models import CatalogingProfile, CatalogingProfileVersion
+from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreate, WorkspaceList, WorkspaceSummary
 
 
-def create(session: Session, content: dict[str, Any], identity_id: str) -> UUID:
+def create(session: Session, data: WorkspaceCreate, identity_id: str) -> UUID:
+    binding = data.profiles[0]
+    profile = session.get(CatalogingProfile, binding.profile_id)
+    version = session.get(CatalogingProfileVersion, (binding.profile_id, binding.profile_version))
+    if profile is None or version is None:
+        raise HTTPException(status_code=422, detail='Perfil ou versão não encontrado')
+    if profile.entity_type != 'work':
+        raise HTTPException(status_code=422, detail='O perfil da entidade raiz deve ser do tipo work')
     workspace_id = uuid4()
     session.add(Workspace(id=workspace_id, owner_id=identity_id, current_revision=1))
-    session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=1, content=content, author_id=identity_id))
+    session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=1, content=data.content, author_id=identity_id))
+    session.add(WorkspaceRevisionProfile(workspace_id=workspace_id, revision_no=1, entity_key=binding.entity_key,
+                                        profile_id=binding.profile_id, profile_version=binding.profile_version))
     session.commit()
     return workspace_id
 
