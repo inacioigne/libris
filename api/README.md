@@ -123,6 +123,15 @@ Users e defina uma senha em Credentials (desative Temporary). O realm é importa
 somente quando ainda não existe; mudanças no JSON não atualizam um realm já
 persistido. Os dados do Keycloak permanecem no volume `keycloak_data`.
 
+O cliente confidencial `libris-web` usa Authorization Code com PKCE S256 e
+aceita apenas o callback local `http://localhost:3000/api/auth/callback/keycloak`.
+O mapper inclui `libris-api` como audiência no token de acesso, não no ID token.
+Em um realm já existente, configure o cliente pela administração do Keycloak
+usando `../keycloak/libris-realm.json` como referência, sem recriar o realm.
+Guarde o segredo gerado pelo Keycloak em `OIDC_CLIENT_SECRET` no ambiente
+privado do servidor Next.js (localmente, em `libris-web/.env.local`). Não use
+o prefixo `NEXT_PUBLIC_`. O registro não implementa a rota de callback.
+
 Execute `python3 scripts/token-local.py` na raiz, abra a URL exibida e faça login.
 O script usa Authorization Code com PKCE e recebe o retorno em
 `http://localhost:8765/callback`. Copie o token de acesso exibido e chame:
