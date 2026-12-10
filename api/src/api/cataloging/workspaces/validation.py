@@ -40,7 +40,7 @@ def _fields(fields: list[dict], content: dict, path: str, issues: list[Validatio
                 issues.append(ValidationIssue(code='type', message='Esperado um texto.', field=item_path))
 
 
-def validate(session: Session, workspace_id, identity_id: str) -> WorkspaceValidation:
+def validate_snapshot(session: Session, workspace_id, identity_id: str) -> tuple[WorkspaceValidation, dict]:
     # Uma única consulta fixa a revisão, o conteúdo e todos os vínculos no mesmo snapshot.
     rows = session.execute(
         select(Workspace.owner_id, WorkspaceRevision.revision_no, WorkspaceRevision.content,
@@ -78,4 +78,8 @@ def validate(session: Session, workspace_id, identity_id: str) -> WorkspaceValid
         for section in definition['sections']:
             _fields(section['fields'], entity, path, issues)
     return WorkspaceValidation(workspace_id=workspace_id, revision=rows[0].revision_no,
-                               profiles=profiles, valid=not issues, errors=issues, warnings=[])
+                               profiles=profiles, valid=not issues, errors=issues, warnings=[]), rows[0].content
+
+
+def validate(session: Session, workspace_id, identity_id: str) -> WorkspaceValidation:
+    return validate_snapshot(session, workspace_id, identity_id)[0]

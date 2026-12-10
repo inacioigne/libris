@@ -2,8 +2,8 @@ from typing import Any
 from uuid import UUID
 from fastapi import APIRouter, Depends, Header, Query, Response, status
 from sqlalchemy.orm import Session
-from api.cataloging.workspaces import service, validation
-from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreate, WorkspaceCreated, WorkspaceList, WorkspaceValidation
+from api.cataloging.workspaces import publication, service, validation
+from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreate, WorkspaceCreated, WorkspaceList, WorkspaceValidation, WorkspacePublication, PublicationValidationError
 from api.database import get_session
 from api.auth import Identity, authenticated_identity
 
@@ -40,3 +40,17 @@ def update_workspace(workspace_id: UUID, data: dict[str, Any], response: Respons
 def validate_workspace(workspace_id: UUID, session: Session = Depends(get_session),
                        identity: Identity = Depends(authenticated_identity)) -> WorkspaceValidation:
     return validation.validate(session, workspace_id, identity.id)
+
+
+@router.post("/{workspace_id}/publication", status_code=status.HTTP_201_CREATED, response_model=WorkspacePublication,
+             responses={200: {"model": WorkspacePublication, "description": "Publicação já realizada"},
+                        404: {"description": "Workspace não encontrado ou sem acesso"},
+                        409: {"description": "Conflito ou publicação não suportada"},
+                        422: {"model": PublicationValidationError, "description": "Revisão inválida (erros e avisos)"},
+                        503: {"description": "Perfil indisponível, inválido ou incompatível"}})
+def publish_workspace(workspace_id: UUID, response: Response, session: Session = Depends(get_session),
+                      identity: Identity = Depends(authenticated_identity)) -> WorkspacePublication:
+    result, created = publication.publish(session, workspace_id, identity.id)
+    if not created:
+        response.status_code = status.HTTP_200_OK
+    return result

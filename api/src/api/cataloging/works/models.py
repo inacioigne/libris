@@ -1,6 +1,8 @@
+from typing import Any
 from uuid import UUID, uuid4
 from sqlalchemy import ForeignKey, String, Integer, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.dialects.postgresql import JSONB
 from api.database import Base
 
 
@@ -45,3 +47,9 @@ class InstanceIdentifier(Base):
     value: Mapped[str] = mapped_column(String, nullable=False)
     value_normalized: Mapped[str | None] = mapped_column(String)
     qualifier: Mapped[str | None] = mapped_column(String)
+
+
+class WorkBibliographicContent(Base):
+    __tablename__ = "work_bibliographic_content"
+    work_id: Mapped[UUID] = mapped_column(ForeignKey("works.id"), primary_key=True)
+    content: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)

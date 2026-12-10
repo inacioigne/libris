@@ -54,3 +54,22 @@ class WorkspaceValidation(BaseModel):
     valid: bool
     errors: list[ValidationIssue]
     warnings: list[ValidationIssue]
+
+
+class PublicationRecord(BaseModel):
+    entity_key: str
+    entity_type: str
+    id: UUID
+
+class WorkspacePublication(BaseModel):
+    model_config = ConfigDict(json_schema_extra={'examples': [{
+        'workspace_id': '00000000-0000-0000-0000-000000000001', 'revision': 2,
+        'state': 'published', 'records': [{'entity_key': '$', 'entity_type': 'work',
+        'id': '00000000-0000-0000-0000-000000000002'}]}]})
+    workspace_id: UUID
+    revision: int
+    state: Literal['published'] = 'published'
+    records: list[PublicationRecord]
+
+class PublicationValidationError(BaseModel):
+    detail: WorkspaceValidation

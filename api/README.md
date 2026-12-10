@@ -35,6 +35,34 @@ cabeçalho retorna 428, revisão desatualizada retorna 412 e workspace publicado
 retorna 409. O formato dos dados do
 workspace poderá mudar quando o contrato de catalogação for definido.
 
+## Publicar um workspace bibliográfico
+
+Com um token de acesso, envie `POST /bibliographic/workspaces/{workspace_id}/publication`
+sem corpo. A operação bloqueia o workspace, revalida a revisão corrente com o
+perfil versionado vinculado e publica a obra e o estado na mesma transação.
+
+```sh
+curl -i -X POST "http://localhost:8000/bibliographic/workspaces/$WORKSPACE_ID/publication" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+A primeira publicação retorna `201 Created`; chamadas repetidas retornam `200 OK`
+e os mesmos IDs persistidos:
+
+```json
+{"workspace_id":"00000000-0000-0000-0000-000000000001","revision":2,"state":"published","records":[{"entity_key":"$","entity_type":"work","id":"00000000-0000-0000-0000-000000000002"}]}
+```
+
+Workspace inexistente ou de outro usuário retorna 404. Conteúdo inválido retorna
+422 com `detail` contendo a resposta de validação, inclusive `errors` e `warnings`;
+perfil indisponível, inválido ou incompatível retorna 503. Vínculos ainda não
+suportados ou resultado histórico indisponível retornam 409. A edição de um
+workspace publicado retorna 409. O conteúdo completo da revisão é preservado
+em JSONB vinculado à obra; o título principal também é gravado em `works`.
+O mapeamento atual suporta o perfil `bibframe-work-default` versão `1.0.0`;
+outros perfis retornam 409. Referências de autoridade permanecem no conteúdo até existir uma regra de
+resolução; nenhuma instância ou exemplar é criado nesta operação.
+
 ## Executar com Docker Compose
 
 Na raiz do repositório, construa a imagem e inicie a API em segundo plano:
@@ -159,8 +187,7 @@ curl 'http://localhost:8000/works?isbn=978-85-359-1484-9'
 A resposta contém `items`, `total`, `limit` e `offset`, ordenados por título e
 ID. A busca por ISBN inclui somente as instâncias correspondentes. Filtros
 inválidos retornam 422; ausência de resultados retorna 200 com `items` vazio.
-A busca lê as tabelas de catálogo e não inclui revisões de workspaces. Essas
- tabelas são novas: a publicação de workspaces nelas ainda não foi implementada.
+A busca lê as tabelas de catálogo e não inclui revisões de workspaces. A publicação de workspaces cria obras nessas tabelas.
 
 ## Reaproveitar obra ou edição
 

@@ -56,3 +56,17 @@ class WorkspaceRevisionProfile(Base):
         ForeignKeyConstraint(["profile_id", "profile_version"], ["cataloging_profile_versions.profile_id", "cataloging_profile_versions.version"]),
     )
 
+
+
+class WorkspacePublicationRecord(Base):
+    __tablename__ = "workspace_publication_records"
+
+    workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id"), primary_key=True)
+    entity_key: Mapped[str] = mapped_column(String, primary_key=True)
+    revision_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    entity_type: Mapped[str] = mapped_column(String, nullable=False)
+    work_id: Mapped[UUID] = mapped_column(ForeignKey("works.id"), nullable=False, unique=True)
+    __table_args__ = (
+        ForeignKeyConstraint(["workspace_id", "revision_no"], ["workspace_revisions.draft_id", "workspace_revisions.revision_no"]),
+        CheckConstraint("entity_type = 'work'", name="ck_publication_record_entity_type"),
+    )
