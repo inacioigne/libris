@@ -1,7 +1,7 @@
 from typing import Any
 from uuid import UUID, uuid4
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import delete as sql_delete, func, select
 from sqlalchemy.orm import Session
 from api.cataloging.workspaces.models import Workspace, WorkspaceRevision, WorkspaceRevisionProfile
 from api.cataloging.profiles.models import CatalogingProfile, CatalogingProfileVersion
@@ -34,6 +34,19 @@ def list_workspaces(session: Session, identity_id: str, limit: int, offset: int)
     ).all()
     return WorkspaceList(items=[WorkspaceSummary(id=row.id, state=row.state, revision=row.current_revision,
         created_at=row.created_at, updated_at=row.updated_at) for row in rows], total=total, limit=limit, offset=offset)
+
+
+def delete(session: Session, workspace_id: UUID, identity_id: str) -> None:
+    workspace = session.scalar(select(Workspace).where(
+        Workspace.id == workspace_id, Workspace.owner_id == identity_id).with_for_update())
+    if workspace is None:
+        raise HTTPException(status_code=404, detail="Workspace não encontrado")
+    if workspace.state != "open":
+        raise HTTPException(status_code=409, detail="Workspace publicado não pode ser excluído")
+    session.execute(sql_delete(WorkspaceRevisionProfile).where(WorkspaceRevisionProfile.workspace_id == workspace_id))
+    session.execute(sql_delete(WorkspaceRevision).where(WorkspaceRevision.workspace_id == workspace_id))
+    session.delete(workspace)
+    session.commit()
 
 
 def get(session: Session, workspace_id: UUID) -> WorkspaceContent:

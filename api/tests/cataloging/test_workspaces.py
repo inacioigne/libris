@@ -173,6 +173,25 @@ class WorkspaceServiceTest(unittest.TestCase):
         self.assertEqual(error.exception.status_code, 428)
         self.session.scalar.assert_not_called()
 
+    def test_delete_rejects_missing_and_published(self):
+        from fastapi import HTTPException
+        from api.cataloging.workspaces import service
+        for workspace, status in ((None, 404), (self.workspace, 409)):
+            self.workspace.state = 'published'
+            self.session.scalar.return_value = workspace
+            with self.assertRaises(HTTPException) as error:
+                service.delete(self.session, self.id, 'owner')
+            self.assertEqual(error.exception.status_code, status)
+        self.session.execute.assert_not_called()
+        self.session.commit.assert_not_called()
+
+    def test_delete_removes_children_and_workspace(self):
+        from api.cataloging.workspaces import service
+        service.delete(self.session, self.id, 'owner')
+        self.assertEqual(self.session.execute.call_count, 2)
+        self.session.delete.assert_called_once_with(self.workspace)
+        self.session.commit.assert_called_once()
+
 
 class WorkspaceContractTest(unittest.TestCase):
     def test_openapi_exposes_workspace_routes(self) -> None:
@@ -184,6 +203,9 @@ class WorkspaceContractTest(unittest.TestCase):
                          "#/components/schemas/WorkspaceList")
         self.assertIn("WorkspaceSummary", app.openapi()["components"]["schemas"])
         self.assertIn("security", paths["/bibliographic/workspaces/{workspace_id}"]["put"])
+        operation = paths["/bibliographic/workspaces/{workspace_id}"]["delete"]
+        self.assertIn("security", operation)
+        self.assertTrue({"204", "404", "409"} <= operation["responses"].keys())
         self.assertIn("/bibliographic/workspaces", paths)
         self.assertIn("/bibliographic/workspaces/{workspace_id}", paths)
         self.assertNotIn("/bibliographic/drafts", paths)
@@ -261,3 +283,29 @@ class WorkspaceListIntegrationTest(unittest.TestCase):
         self.assertEqual(validated.status_code, 200)
         self.assertTrue(validated.json()['valid'])
         self.assertEqual(validated.json()['revision'], 2)
+
+    def test_delete_workspace_and_revisions(self):
+        from sqlalchemy import func, select
+        created = self.client.post('/bibliographic/workspaces', json=payload({}))
+        path = created.headers['location']
+        workspace_id = UUID(created.json()['id'])
+        self.assertEqual(self.client.put(path, json={'title': 'Novo'}, headers={'If-Match': '"1"'}).status_code, 204)
+        other = {'Authorization': f"Bearer {self.make_token(sub='other')}"}
+        self.assertEqual(self.client.delete(path, headers=other).status_code, 404)
+        self.assertEqual(self.client.delete(path, headers={'Authorization': ''}).status_code, 401)
+        response = self.client.delete(path)
+        self.assertEqual((response.status_code, response.content), (204, b''))
+        self.assertEqual(self.client.get(path).status_code, 404)
+        self.assertEqual(self.client.delete(path).status_code, 404)
+        for model in (WorkspaceRevision, WorkspaceRevisionProfile):
+            count = self.session.scalar(select(func.count()).select_from(model).where(model.workspace_id == workspace_id))
+            self.assertEqual(count, 0)
+        self.assertNotIn(str(workspace_id), [item['id'] for item in self.client.get('/bibliographic/workspaces').json()['items']])
+
+    def test_delete_published_workspace_is_rejected(self):
+        created = self.client.post('/bibliographic/workspaces', json=payload({}))
+        workspace = self.session.get(Workspace, UUID(created.json()['id']))
+        workspace.state = 'published'
+        self.session.flush()
+        self.assertEqual(self.client.delete(created.headers['location']).status_code, 409)
+        self.assertIsNotNone(self.session.get(Workspace, workspace.id))

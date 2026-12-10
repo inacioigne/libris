@@ -35,6 +35,13 @@ cabeçalho retorna 428, revisão desatualizada retorna 412 e workspace publicado
 retorna 409. O formato dos dados do
 workspace poderá mudar quando o contrato de catalogação for definido.
 
+## Excluir um workspace bibliográfico
+
+`DELETE /bibliographic/workspaces/{workspace_id}` exige autenticação e exclui
+um workspace aberto do próprio usuário, incluindo suas revisões e vínculos de
+perfil. Retorna `204` sem corpo; um workspace inexistente ou de outro usuário
+retorna `404`, e um workspace publicado retorna `409`.
+
 ## Publicar um workspace bibliográfico
 
 Com um token de acesso, envie `POST /bibliographic/workspaces/{workspace_id}/publication`
