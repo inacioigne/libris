@@ -130,7 +130,13 @@ Em um realm já existente, configure o cliente pela administração do Keycloak
 usando `../keycloak/libris-realm.json` como referência, sem recriar o realm.
 Guarde o segredo gerado pelo Keycloak em `OIDC_CLIENT_SECRET` no ambiente
 privado do servidor Next.js (localmente, em `libris-web/.env.local`). Não use
-o prefixo `NEXT_PUBLIC_`. O registro não implementa a rota de callback.
+o prefixo `NEXT_PUBLIC_`. No mesmo ambiente, configure `AUTH_SESSION_SECRET`
+com uma chave aleatória de 32 bytes em hexadecimal (gere com `openssl rand -hex 32`).
+
+Com o Next.js em `http://localhost:3000`, inicie o login em `/api/auth/login`.
+O callback valida o retorno do Keycloak, cria um cookie de sessão criptografado
+com a identidade do usuário e redireciona para `/admin`. A área administrativa
+ainda não exige essa sessão, e os tokens do Keycloak não são armazenados.
 
 Execute `python3 scripts/token-local.py` na raiz, abra a URL exibida e faça login.
 O script usa Authorization Code com PKCE e recebe o retorno em
