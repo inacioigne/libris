@@ -176,16 +176,19 @@ uv run python -m unittest discover -s tests -v
 
 ## Buscar obras no catálogo
 
-`GET /works` aceita exatamente um dos filtros: `q`, trecho de título ou nome
- de agente, ou `isbn`, ISBN-10/13 com dígito verificador válido. Por exemplo:
+`GET /works` aceita um filtro opcional: `q`, trecho de título ou nome
+de agente, ou `isbn`, ISBN-10/13 com dígito verificador válido. Sem filtro,
+lista as obras mais recentemente cadastradas. Por exemplo:
 
 ```sh
+curl 'http://localhost:8000/works?limit=20&offset=0'
 curl 'http://localhost:8000/works?q=Machado&limit=20&offset=0'
 curl 'http://localhost:8000/works?isbn=978-85-359-1484-9'
 ```
 
-A resposta contém `items`, `total`, `limit` e `offset`, ordenados por título e
-ID. A busca por ISBN inclui somente as instâncias correspondentes. Filtros
+A resposta contém `items`, `total`, `limit` e `offset`. Sem filtro, a ordem é
+por data de cadastro decrescente e ID decrescente; nas buscas, por título e ID.
+Obras anteriores à migração recebem a mesma data, pois a data original não era registrada. A busca por ISBN inclui somente as instâncias correspondentes. Filtros
 inválidos retornam 422; ausência de resultados retorna 200 com `items` vazio.
 A busca lê as tabelas de catálogo e não inclui revisões de workspaces. A publicação de workspaces cria obras nessas tabelas.
 

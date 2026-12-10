@@ -1,4 +1,5 @@
 import os
+from datetime import datetime, timezone
 import unittest
 from uuid import uuid4
 from unittest.mock import Mock
@@ -15,7 +16,7 @@ class WorkValidationTest(unittest.TestCase):
         app.dependency_overrides[get_session] = lambda: session
         self.addCleanup(app.dependency_overrides.clear)
         client = TestClient(app)
-        for query in ('', '?q=', '?q=+++', '?isbn=', '?isbn=123', '?q=a&isbn=9788535914849', '?limit=0&q=a'):
+        for query in ('?q=', '?q=+++', '?isbn=', '?isbn=123', '?q=a&isbn=9788535914849', '?limit=0&q=a'):
             self.assertEqual(client.get('/works' + query).status_code, 422)
         session.execute.assert_not_called()
         examples = app.openapi()['paths']['/works']['get']['responses']['200']['content']['application/json']['examples']
@@ -93,6 +94,17 @@ class WorkReuseIntegrationTest(unittest.TestCase):
         self.session.flush()
         self.session.add_all([InstanceIdentifier(id=uuid4(), instance_id=self.first.id, scheme='ISBN', value='isbn-a'), InstanceIdentifier(id=uuid4(), instance_id=self.first.id, scheme='isbn', value='isbn-b'), InstanceIdentifier(id=uuid4(), instance_id=self.first.id, scheme='other', value='outro')])
         self.session.commit()
+
+    def test_recent_works_without_filter(self):
+        self.work.created_at = datetime(2020, 1, 1, tzinfo=timezone.utc)
+        self.other.created_at = datetime(2022, 1, 1, tzinfo=timezone.utc)
+        self.empty.created_at = datetime(2021, 1, 1, tzinfo=timezone.utc)
+        self.session.commit()
+        first = self.client.get('/works?limit=2').json()
+        self.assertEqual(first['total'], 3)
+        self.assertEqual([item['id'] for item in first['items']], [str(self.other.id), str(self.empty.id)])
+        self.assertEqual(self.client.get('/works?limit=2&offset=2').json()['items'][0]['id'], str(self.work.id))
+        self.assertEqual(self.client.get('/works?offset=10').json()['items'], [])
 
     def test_search_to_instance_and_pagination(self):
         work_id = self.client.get('/works', params={'q': 'singular'}).json()['items'][0]['id']

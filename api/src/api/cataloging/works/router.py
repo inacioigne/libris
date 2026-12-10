@@ -75,8 +75,8 @@ def instance_details(session: Session, instances: list[Instance]) -> list[Instan
     'isbn': {'summary': 'ISBN', 'value': {'items': [{'id': '00000000-0000-0000-0000-000000000001', 'title': 'Dom Casmurro', 'authors': ['Machado de Assis'], 'instances': [{'id': '00000000-0000-0000-0000-000000000002', 'edition': '1ª edição', 'isbn': ['9788535914849']}]}], 'total': 1, 'limit': 20, 'offset': 0}}
 }}}}})
 def search_works(q: str | None = Query(None, description='Trecho de título ou autoria'), isbn: str | None = Query(None, description='ISBN-10 ou ISBN-13 válido'), limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0), session: Session = Depends(get_session)) -> WorkList:
-    if (q is None) == (isbn is None):
-        raise HTTPException(422, detail='Informe exatamente um dos parâmetros q ou isbn')
+    if q is not None and isbn is not None:
+        raise HTTPException(422, detail='Informe apenas um dos parâmetros q ou isbn')
     normalized = None
     if q is not None:
         q = q.strip()
@@ -85,7 +85,7 @@ def search_works(q: str | None = Query(None, description='Trecho de título ou a
         pattern = '%' + q.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
         author_match = select(WorkContribution.work_id).join(Authority, Authority.id == WorkContribution.authority_id).where(Authority.type == 'agent', Authority.preferred_label.ilike(pattern, escape='\\'))
         condition = or_(Work.preferred_title.ilike(pattern, escape='\\'), Work.id.in_(author_match))
-    else:
+    elif isbn is not None:
         try:
             normalized = normalize_isbn(isbn)
         except ValueError:
@@ -93,8 +93,11 @@ def search_works(q: str | None = Query(None, description='Trecho de título ou a
         normalized_value = func.upper(func.regexp_replace(InstanceIdentifier.value, r'[\s-]', '', 'g'))
         matching = select(Instance.work_id).join(InstanceIdentifier, InstanceIdentifier.instance_id == Instance.id).where(func.lower(InstanceIdentifier.scheme) == 'isbn', normalized_value == normalized)
         condition = Work.id.in_(matching)
+    else:
+        condition = True
     total = session.scalar(select(func.count()).select_from(Work).where(condition))
-    works = session.scalars(select(Work).where(condition).order_by(Work.preferred_title, Work.id).limit(limit).offset(offset)).all()
+    ordering = (Work.created_at.desc(), Work.id.desc()) if q is None and isbn is None else (Work.preferred_title, Work.id)
+    works = session.scalars(select(Work).where(condition).order_by(*ordering).limit(limit).offset(offset)).all()
     ids = [w.id for w in works]
     authors = {i: [] for i in ids}
     if ids:
