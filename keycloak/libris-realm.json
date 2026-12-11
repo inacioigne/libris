@@ -48,6 +48,19 @@
       },
       "protocolMappers": [
         {
+          "name": "libris-web-realm-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
           "name": "libris-api-audience",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",

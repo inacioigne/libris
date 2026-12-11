@@ -1,9 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
-import { NextResponse } from "next/server";
-import { loginCookieName, oidcSettings } from "../oidc";
+import { type NextRequest, NextResponse } from "next/server";
+import { loginCookieName, loginReturnUrl, oidcSettings } from "../oidc";
 
-export function GET() {
+export function GET(request: NextRequest) {
   const { issuer, redirectUri, clientId, loginCookie } = oidcSettings();
+  const target = loginReturnUrl(request.nextUrl.searchParams.get("returnTo"), redirectUri);
+  const returnTo = target.pathname + target.search + target.hash;
   const issuerUrl = issuer.href;
   const authorizationUrl = new URL(
     "protocol/openid-connect/auth",
@@ -18,7 +20,7 @@ export function GET() {
     client_id: clientId,
     redirect_uri: redirectUri.href,
     response_type: "code",
-    scope: "openid",
+    scope: "openid profile",
     state,
     nonce,
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
@@ -29,6 +31,6 @@ export function GET() {
     status: 302,
     headers: { "Cache-Control": "no-store" },
   });
-  response.cookies.set(loginCookieName, JSON.stringify({ state, nonce, verifier }), loginCookie);
+  response.cookies.set(loginCookieName, JSON.stringify({ state, nonce, verifier, returnTo }), loginCookie);
   return response;
 }

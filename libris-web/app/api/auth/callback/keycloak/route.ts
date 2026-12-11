@@ -7,7 +7,8 @@ import {
   discovery,
   enableNonRepudiationChecks,
 } from "openid-client";
-import { loginCookieName, oidcSettings } from "../../oidc";
+import { loginCookieName, loginReturnUrl, oidcSettings } from "../../oidc";
+import { sessionCookieName, sessionKey } from "../../session";
 
 const responseHeaders = {
   "Cache-Control": "no-store",
@@ -24,7 +25,7 @@ function readLogin(value: string | undefined) {
       typeof login.nonce === "string" && valid.test(login.nonce) &&
       typeof login.verifier === "string" && valid.test(login.verifier)
     ) {
-      return { state: login.state, nonce: login.nonce, verifier: login.verifier };
+      return { state: login.state, nonce: login.nonce, verifier: login.verifier, returnTo: login.returnTo };
     }
   } catch {
     // A malformed cookie is treated as an absent login attempt.
@@ -56,8 +57,8 @@ export async function GET(request: NextRequest) {
   }
 
   const clientSecret = process.env.OIDC_CLIENT_SECRET;
-  const sessionSecret = process.env.AUTH_SESSION_SECRET ?? "";
-  if (!clientSecret || !/^[0-9a-fA-F]{64}$/.test(sessionSecret)) {
+  const key = sessionKey();
+  if (!clientSecret || !key) {
     return finish(NextResponse.json(
       { error: "Autenticação indisponível: configuração incompleta." },
       { status: 500, headers: responseHeaders },
@@ -88,17 +89,25 @@ export async function GET(request: NextRequest) {
       throw new Error("Expired ID token");
     }
 
-    const session = await new EncryptJWT({ oidcIssuer: claims.iss })
+    const displayName = [claims.name, claims.preferred_username]
+      .find((value): value is string => typeof value === "string" && value.trim() !== "")
+      ?.trim()
+      .slice(0, 120);
+    const session = await new EncryptJWT({
+      oidcIssuer: claims.iss,
+      displayName,
+      roles: claims.roles,
+    })
       .setProtectedHeader({ alg: "dir", enc: "A256GCM" })
       .setSubject(claims.sub)
       .setExpirationTime(expiresAt)
-      .encrypt(Buffer.from(sessionSecret, "hex"));
+      .encrypt(key);
 
-    const response = NextResponse.redirect(new URL("/admin", redirectUri), {
+    const response = NextResponse.redirect(loginReturnUrl(login.returnTo, redirectUri), {
       status: 303,
       headers: responseHeaders,
     });
-    response.cookies.set("libris_session", session, { ...loginCookie, path: "/", maxAge });
+    response.cookies.set(sessionCookieName, session, { ...loginCookie, path: "/", maxAge });
     return finish(response);
   } catch {
     return finish(NextResponse.json(

@@ -128,6 +128,10 @@ aceita apenas o callback local `http://localhost:3000/api/auth/callback/keycloak
 O mapper inclui `libris-api` como audiência no token de acesso, não no ID token.
 Em um realm já existente, configure o cliente pela administração do Keycloak
 usando `../keycloak/libris-realm.json` como referência, sem recriar o realm.
+Para que o frontend receba as roles do realm, adicione ao cliente `libris-web`
+o mapper `libris-web-realm-roles` do mesmo JSON: tipo **User Realm Role**,
+claim `roles`, multivalorada e incluída no ID token. Faça login novamente
+depois de configurar o mapper; as sessões anteriores não contêm as roles.
 Guarde o segredo gerado pelo Keycloak em `OIDC_CLIENT_SECRET` no ambiente
 privado do servidor Next.js (localmente, em `libris-web/.env.local`). Não use
 o prefixo `NEXT_PUBLIC_`. No mesmo ambiente, configure `AUTH_SESSION_SECRET`
