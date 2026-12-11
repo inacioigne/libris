@@ -18,8 +18,6 @@ type NavItem = {
     key: string;
     label?: string,
     path: string;
-    // pro?: boolean;
-    // new?: boolean;
     target?: string;
   }[];
 };
@@ -36,8 +34,8 @@ const navItems: NavItem[] = [
     key: "cataloging",
     label: "Catalogação",
     subItems: [
-      { key: "works", path: "admin/catalog/works" },
-      { key: "instances", path: "admin/catalog/instances" },
+      { key: "workspaces", label: "Minhas catalogações", path: "admin/workspaces" },
+      { key: "instances", label: "Instâncias", path: "admin/catalog/instances" },
       { key: "newCatalogRecord", label: "Novo", path: "/admin/catalog/works/new" },
     ],
   },
