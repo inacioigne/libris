@@ -1,6 +1,6 @@
 import Link from "next/link";
 import UserArea from "../user/UserArea";
-// import { ThemeToggleButton } from "../shared/ThemeToggleButton";
+import { ThemeToggleButton } from "../shared/ThemeToggleButton";
 
 export default function Header() {
   return (
@@ -15,10 +15,9 @@ export default function Header() {
           </Link>
         </div>
 
-          <div className="flex items-center gap-4 2xsm:gap-3">
-
+        <div className="flex items-center gap-4 2xsm:gap-3">
           <div className="cursor-pointer">
-            {/* <ThemeToggleButton /> */}
+            <ThemeToggleButton />
           </div>
           <UserArea />
         </div>
