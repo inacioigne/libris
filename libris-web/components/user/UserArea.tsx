@@ -5,7 +5,6 @@ import { IdentityArea } from "./IdentityArea";
 
 async function IdentityAreaLoader() {
   const identity = await requestIdentity();
-  
 
   return <IdentityArea identity={identity} />;
 }

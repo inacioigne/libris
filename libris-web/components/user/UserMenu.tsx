@@ -13,7 +13,7 @@ type UserMenuProps = {
 };
 
 export default function UserMenu({ identity }: UserMenuProps) {
-  
+
   const [isOpen, setIsOpen] = useState(false);
   const dropdownId = useId();
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -60,6 +60,7 @@ export default function UserMenu({ identity }: UserMenuProps) {
             className="me-3 h-11 shrink-0 overflow-hidden rounded-full object-cover"
           />
         )}
+       
         <span className="me-1 block text-theme-sm font-medium">
           {identity.displayName}
         </span>
@@ -95,12 +96,11 @@ export default function UserMenu({ identity }: UserMenuProps) {
                 </Link>
               </li>
             )}
-            <li className="mt-1 border-t">
-              <form action="/oidc/logout" method="post">
+            <li className="mt-1 border-t ">
+              <form action="/api/auth/logout" method="post">
                 <button
                   type="submit"
-                  // onClick={closeDropdown}
-                  className="flex items-center gap-3 rounded-lg mt-4 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 hover:no-underline! focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:text-gray-400 dark:hover:bg-gray-800"
+                  className="flex w-full items-center gap-3 rounded-lg mt-4 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 hover:no-underline! focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:text-gray-400 dark:hover:bg-gray-800 cursor-pointer"
                 >
                   <GiExitDoor className="size-5 shrink-0" />
                   <span>Sair</span>

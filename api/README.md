@@ -124,7 +124,9 @@ somente quando ainda não existe; mudanças no JSON não atualizam um realm já
 persistido. Os dados do Keycloak permanecem no volume `keycloak_data`.
 
 O cliente confidencial `libris-web` usa Authorization Code com PKCE S256 e
-aceita apenas o callback local `http://localhost:3000/api/auth/callback/keycloak`.
+aceita o callback local `http://localhost:3000/api/auth/callback/keycloak` e o
+retorno pós-logout `http://localhost:3000/`. Em um realm já existente, cadastre
+a raiz de `APP_ORIGIN` em **Valid post logout redirect URIs** no cliente web.
 O mapper inclui `libris-api` como audiência no token de acesso, não no ID token.
 Em um realm já existente, configure o cliente pela administração do Keycloak
 usando `../keycloak/libris-realm.json` como referência, sem recriar o realm.

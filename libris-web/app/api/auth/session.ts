@@ -25,7 +25,7 @@ export async function authenticatedIdentity(session: string | undefined) {
     if (payload.oidcIssuer !== issuer.href || !payload.sub?.trim()) {
       return null;
     }
-    console.log("payload", payload);
+    
 
     return {
       issuer: issuer.href,
@@ -38,6 +38,8 @@ export async function authenticatedIdentity(session: string | undefined) {
               typeof role === "string" && role.trim() !== "",
           )
         : [],
+      pictureUrl:
+        typeof payload.pictureUrl === "string" ? payload.pictureUrl : null,
     };
   } catch {
     return null;
