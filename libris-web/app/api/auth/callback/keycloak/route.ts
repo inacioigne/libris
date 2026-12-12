@@ -124,6 +124,7 @@ export async function GET(request: NextRequest) {
       .slice(0, 120);
     const session = await new EncryptJWT({
       oidcIssuer: claims.iss,
+      accessToken: tokens.access_token,
       displayName,
       roles: claims.roles,
       pictureUrl: typeof claims.picture === "string" ? claims.picture : null,

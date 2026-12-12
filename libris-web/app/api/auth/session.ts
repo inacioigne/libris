@@ -8,7 +8,7 @@ export function sessionKey() {
   return /^[0-9a-fA-F]{64}$/.test(secret) ? Buffer.from(secret, "hex") : null;
 }
 
-export async function authenticatedIdentity(session: string | undefined) {
+async function readSession(session: string | undefined) {
   const key = sessionKey();
   if (!session || !key) {
     return null;
@@ -25,23 +25,36 @@ export async function authenticatedIdentity(session: string | undefined) {
     if (payload.oidcIssuer !== issuer.href || !payload.sub?.trim()) {
       return null;
     }
-    
 
-    return {
-      issuer: issuer.href,
-      subject: payload.sub,
-      displayName:
-        typeof payload.displayName === "string" ? payload.displayName : null,
-      roles: Array.isArray(payload.roles)
-        ? payload.roles.filter(
-            (role): role is string =>
-              typeof role === "string" && role.trim() !== "",
-          )
-        : [],
-      pictureUrl:
-        typeof payload.pictureUrl === "string" ? payload.pictureUrl : null,
-    };
+    return payload;
   } catch {
     return null;
   }
+}
+
+export async function authenticatedAccessToken(session: string | undefined) {
+  const payload = await readSession(session);
+  return typeof payload?.accessToken === "string" ? payload.accessToken : null;
+}
+
+export async function authenticatedIdentity(session: string | undefined) {
+  const payload = await readSession(session);
+  if (!payload?.sub || typeof payload.oidcIssuer !== "string") {
+    return null;
+  }
+
+  return {
+    issuer: payload.oidcIssuer,
+    subject: payload.sub,
+    displayName:
+      typeof payload.displayName === "string" ? payload.displayName : null,
+    roles: Array.isArray(payload.roles)
+      ? payload.roles.filter(
+          (role): role is string =>
+            typeof role === "string" && role.trim() !== "",
+        )
+      : [],
+    pictureUrl:
+      typeof payload.pictureUrl === "string" ? payload.pictureUrl : null,
+  };
 }
