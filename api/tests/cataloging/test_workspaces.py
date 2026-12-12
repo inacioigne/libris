@@ -210,11 +210,11 @@ class WorkspaceContractTest(unittest.TestCase):
         self.assertIn("/bibliographic/workspaces/{workspace_id}", paths)
         self.assertNotIn("/bibliographic/drafts", paths)
 
-    def test_legacy_storage_mapping_preserves_existing_data(self) -> None:
+    def test_workspace_storage_mapping(self) -> None:
         from api.cataloging.workspaces.models import Workspace, WorkspaceRevision, WorkspaceRevisionProfile
         self.assertEqual(Workspace.__tablename__, "workspaces")
-        self.assertEqual(WorkspaceRevision.__table__.c.draft_id.name, "draft_id")
-        self.assertEqual(WorkspaceRevisionProfile.__table__.c.draft_id.name, "draft_id")
+        self.assertEqual(WorkspaceRevision.__table__.c.workspace_id.name, "workspace_id")
+        self.assertEqual(WorkspaceRevisionProfile.__table__.c.workspace_id.name, "workspace_id")
 
 
 @unittest.skipUnless(os.getenv("LIBRIS_TEST_DATABASE") == "1", "requer PostgreSQL de teste migrado")

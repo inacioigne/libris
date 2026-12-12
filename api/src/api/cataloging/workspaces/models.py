@@ -22,11 +22,11 @@ class Workspace(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
     __table_args__ = (
-        CheckConstraint("state IN ('open', 'published')", name="ck_draft_state"),
-        CheckConstraint("current_revision > 0", name="ck_draft_current_revision"),
+        CheckConstraint("state IN ('open', 'published')", name="ck_workspace_state"),
+        CheckConstraint("current_revision > 0", name="ck_workspace_current_revision"),
         ForeignKeyConstraint(
-            ["id", "current_revision"], ["workspace_revisions.draft_id", "workspace_revisions.revision_no"],
-            name="fk_draft_current_revision", deferrable=True, initially="DEFERRED", use_alter=True,
+            ["id", "current_revision"], ["workspace_revisions.workspace_id", "workspace_revisions.revision_no"],
+            name="fk_workspace_current_revision", deferrable=True, initially="DEFERRED", use_alter=True,
         ),
     )
 
@@ -34,7 +34,7 @@ class Workspace(Base):
 class WorkspaceRevision(Base):
     __tablename__ = "workspace_revisions"
 
-    workspace_id: Mapped[UUID] = mapped_column("draft_id", ForeignKey("workspaces.id"), primary_key=True)
+    workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id"), primary_key=True)
     revision_no: Mapped[int] = mapped_column(Integer, primary_key=True)
     content: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     author_id: Mapped[str] = mapped_column(String, nullable=False)
@@ -45,14 +45,14 @@ class WorkspaceRevision(Base):
 class WorkspaceRevisionProfile(Base):
     __tablename__ = "workspace_revision_profiles"
 
-    workspace_id: Mapped[UUID] = mapped_column("draft_id", primary_key=True)
+    workspace_id: Mapped[UUID] = mapped_column(primary_key=True)
     revision_no: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Identificador da entidade dentro do conteúdo, definido pelo contrato futuro.
     entity_key: Mapped[str] = mapped_column(String, primary_key=True)
     profile_id: Mapped[str] = mapped_column(String, nullable=False)
     profile_version: Mapped[str] = mapped_column(String, nullable=False)
     __table_args__ = (
-        ForeignKeyConstraint(["draft_id", "revision_no"], ["workspace_revisions.draft_id", "workspace_revisions.revision_no"]),
+        ForeignKeyConstraint(["workspace_id", "revision_no"], ["workspace_revisions.workspace_id", "workspace_revisions.revision_no"]),
         ForeignKeyConstraint(["profile_id", "profile_version"], ["cataloging_profile_versions.profile_id", "cataloging_profile_versions.version"]),
     )
 
@@ -67,6 +67,6 @@ class WorkspacePublicationRecord(Base):
     entity_type: Mapped[str] = mapped_column(String, nullable=False)
     work_id: Mapped[UUID] = mapped_column(ForeignKey("works.id"), nullable=False, unique=True)
     __table_args__ = (
-        ForeignKeyConstraint(["workspace_id", "revision_no"], ["workspace_revisions.draft_id", "workspace_revisions.revision_no"]),
+        ForeignKeyConstraint(["workspace_id", "revision_no"], ["workspace_revisions.workspace_id", "workspace_revisions.revision_no"]),
         CheckConstraint("entity_type = 'work'", name="ck_publication_record_entity_type"),
     )

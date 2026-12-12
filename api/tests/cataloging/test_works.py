@@ -44,9 +44,9 @@ class WorkSearchIntegrationTest(unittest.TestCase):
         self.session.add_all(self.instances)
         self.session.flush()
         self.session.add_all([InstanceIdentifier(id=uuid4(), instance_id=self.instances[0].id, scheme='isbn', value='978-85-359-1484-9'), InstanceIdentifier(id=uuid4(), instance_id=self.instances[0].id, scheme='ISBN', value='9788535914849'), InstanceIdentifier(id=uuid4(), instance_id=self.instances[1].id, scheme='isbn', value='9788535914849'), InstanceIdentifier(id=uuid4(), instance_id=self.instances[2].id, scheme='isbn', value='0306406152')])
-        draft = uuid4()
-        self.session.add(Workspace(id=draft, owner_id='test', current_revision=1))
-        self.session.add(WorkspaceRevision(workspace_id=draft, revision_no=1, content={'title': 'Dom Casmurro', 'isbn': '9788535914849'}, author_id='test'))
+        workspace_id = uuid4()
+        self.session.add(Workspace(id=workspace_id, owner_id='test', current_revision=1))
+        self.session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=1, content={'title': 'Dom Casmurro', 'isbn': '9788535914849'}, author_id='test'))
         self.session.flush()
 
     def test_text_and_pagination(self):

@@ -48,8 +48,8 @@ Use colunas e chaves estrangeiras para identidade, vínculos e campos de consult
 | `work_contributions` | Obra, autoridade, URI do papel e posição. |
 | `work_subjects` | Obra e autoridade de assunto. |
 | `cataloging_profiles` e `cataloging_profile_versions` | ID estável, tipo de entidade e definições versionadas. Cada versão disponibilizada é imutável. |
-| `drafts` e `draft_revisions` (modelos de workspace) | Responsável, estado `open` ou `published`, revisão atual e datas. Cada revisão guarda conteúdo, autoria e data, com chave única em `(draft_id, revision_no)`. |
-| `draft_revision_profiles` | Vínculo da revisão com a versão exata do perfil usado para cada entidade descrita. |
+| `workspaces` e `workspace_revisions` (modelos de workspace) | Responsável, estado `open` ou `published`, revisão atual e datas. Cada revisão guarda conteúdo, autoria e data, com chave única em `(workspace_id, revision_no)`. |
+| `workspace_revision_profiles` | Vínculo da revisão com a versão exata do perfil usado para cada entidade descrita. |
 
 ## Regras que a implementação deve preservar
 

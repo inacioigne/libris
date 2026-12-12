@@ -111,7 +111,7 @@ preservando seus dados. Registros históricos mantêm `anonymous`. A filtragem
 de listagem usa a identidade autenticada como proprietária.
 
 As tabelas usam os nomes `workspaces`, `workspace_revisions` e
-`workspace_revision_profiles`; a coluna física `draft_id` permanece. A antiga
+`workspace_revision_profiles`; as revisões e seus vínculos usam a coluna física `workspace_id`. A antiga
 URL `/bibliographic/drafts` não está disponível.
 
 ## Autenticação local com Keycloak
