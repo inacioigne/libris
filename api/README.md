@@ -114,6 +114,25 @@ As tabelas usam os nomes `workspaces`, `workspace_revisions` e
 `workspace_revision_profiles`; as revisões e seus vínculos usam a coluna física `workspace_id`. A antiga
 URL `/bibliographic/drafts` não está disponível.
 
+## Usuários e identidades externas
+
+A tabela `users` armazena a identidade interna do Libris, com UUID próprio e
+dados de perfil. Cada usuário pode existir sem identidade externa ou ter várias.
+A tabela `user_identities` vincula a um usuário o par OIDC `issuer` e `subject`
+exatamente como fornecido. O par é único; o e-mail não é usado para associar
+contas. O banco impede excluir um usuário enquanto houver identidades vinculadas.
+
+O Keycloak continua responsável pela autenticação e pelas credenciais.
+Nesta etapa não há provisionamento automático, sincronização ou alteração nas
+referências de autoria e propriedade dos workspaces.
+
+Para criar as tabelas no PostgreSQL de desenvolvimento, execute na pasta
+`api`, com as variáveis `POSTGRES_*` do banco local:
+
+```sh
+uv run alembic upgrade head
+```
+
 ## Autenticação local com Keycloak
 
 Na raiz, copie `.env.example` para `.env`, defina credenciais locais e execute

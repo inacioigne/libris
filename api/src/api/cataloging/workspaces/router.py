@@ -17,8 +17,11 @@ def create_workspace(data: WorkspaceCreate, response: Response, session: Session
     return WorkspaceCreated(id=workspace_id)
 
 @router.get("", response_model=WorkspaceList)
-def list_workspaces(limit: int = Query(default=20, ge=1, le=100), offset: int = Query(default=0, ge=0),
-                    session: Session = Depends(get_session), identity: Identity = Depends(authenticated_identity)) -> WorkspaceList:
+def list_workspaces(
+    limit: int = Query(default=20, ge=1, le=100), 
+    offset: int = Query(default=0, ge=0),
+    session: Session = Depends(get_session), 
+    identity: Identity = Depends(authenticated_identity)) -> WorkspaceList:
     return service.list_workspaces(session, identity.id, limit, offset)
 
 @router.get("/{workspace_id}", response_model=WorkspaceContent)
