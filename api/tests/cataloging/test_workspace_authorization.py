@@ -1,8 +1,9 @@
+from dataclasses import replace
 import json
 import os
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
@@ -20,6 +21,7 @@ from api.cataloging.workspaces.models import (
 )
 from api.database import engine, get_session
 from api.main import app
+from api.users.models import UserIdentity
 
 ROOT = '/bibliographic/workspaces'
 ISSUER = 'https://identity.example.org/realms/libris'
@@ -36,6 +38,13 @@ class WorkspaceAuthenticationTest(unittest.TestCase):
     def setUp(self):
         self.addCleanup(app.dependency_overrides.clear)
         self.client = self.enterContext(TestClient(app))
+
+    def test_public_health_skips_provisioning(self):
+        def unexpected_session():
+            self.fail("Rota pública tentou abrir sessão de provisionamento")
+
+        app.dependency_overrides[get_session] = unexpected_session
+        self.assertEqual(self.client.get("/health").status_code, 200)
 
     def test_all_operations_require_a_valid_token(self):
         path = f'{ROOT}/{uuid4()}'
@@ -76,7 +85,7 @@ class WorkspaceAuthenticationTest(unittest.TestCase):
             with self.subTest(path=path, method=method):
                 operation = paths[path][method]
                 self.assertEqual(operation['security'], [{'HTTPBearer': []}])
-                self.assertEqual(set(operation['responses']), {str(code) for code in codes | {401, 503}})
+                self.assertEqual(set(operation['responses']), {str(code) for code in codes | {401, 403, 503}})
                 if 404 in codes:
                     self.assertIn('sem acesso', operation['responses']['404']['description'])
 
@@ -122,6 +131,32 @@ class WorkspaceAuthorizationTest(unittest.TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json(), NOT_FOUND)
         self.assertNotIn('etag', response.headers)
+
+    def test_failed_commit_prevents_creation(self):
+        from sqlalchemy.exc import OperationalError
+
+        client = self.enterContext(TestClient(app, raise_server_exceptions=False))
+        with patch.object(self.session, "commit", side_effect=OperationalError(None, None, Exception("interno"))):
+            with patch.object(service, "create") as create:
+                response = client.post(ROOT, json=PAYLOAD)
+                self.assertEqual(response.status_code, 500)
+                self.assertNotIn("interno", response.text)
+                create.assert_not_called()
+        self.assertIsNone(self.session.scalar(select(UserIdentity.id).filter_by(issuer=A.issuer, subject=A.subject)))
+
+    def test_disabled_accounts_cannot_create_workspace(self):
+        self.assertEqual(self.client.get(ROOT).status_code, 200)
+        external = self.session.scalars(select(UserIdentity).filter_by(issuer=A.issuer, subject=A.subject)).one()
+        user = external.user
+        original = user.display_name
+        self.as_identity(replace(A, display_name="Nome alterado"))
+        for status in ("inactive", "blocked"):
+            user.status = status
+            self.session.commit()
+            response = self.client.post(ROOT, json=PAYLOAD)
+            self.assertEqual((response.status_code, response.json()), (403, {"detail": "Acesso negado"}))
+            self.assertEqual((user.status, user.display_name), (status, original))
+            self.assertIsNone(self.session.scalar(select(Workspace.id).filter_by(owner_id=A.id)))
 
     def test_creation_and_get_are_bound_to_authenticated_identity(self):
         for field in ('owner_id', 'author_id'):
@@ -244,3 +279,37 @@ class WorkspaceAuthorizationTest(unittest.TestCase):
         with self.assertRaises(HTTPException) as error:
             service.get(self.session, workspace_id, other.id)
         self.assertEqual((error.exception.status_code, error.exception.detail), (404, NOT_FOUND['detail']))
+
+@unittest.skipUnless(os.getenv('LIBRIS_TEST_DATABASE') == '1', 'requer PostgreSQL de teste migrado')
+class ProvisioningTransactionTest(unittest.TestCase):
+    def test_list_commits_creation_and_sync_once_per_request(self):
+        identity = replace(A, subject=str(uuid4()), display_name="Primeiro nome")
+        calls = []
+
+        def authenticate():
+            calls.append(identity)
+            return identity
+
+        def cleanup():
+            with Session(engine) as session, session.begin():
+                external = session.scalar(query)
+                if external:
+                    user = external.user
+                    session.delete(external)
+                    session.flush()
+                    session.delete(user)
+
+        query = select(UserIdentity).filter_by(issuer=identity.issuer, subject=identity.subject)
+        self.addCleanup(cleanup)
+        self.enterContext(patch.dict(app.dependency_overrides, {authenticated_identity: authenticate}))
+        client = self.enterContext(TestClient(app))
+        ids = []
+        for name in ("Primeiro nome", "Segundo nome"):
+            identity = replace(identity, display_name=name)
+            self.assertEqual(client.get(ROOT).status_code, 200)
+            with Session(engine) as session:
+                external = session.scalars(query).one()
+                ids.append(external.user_id)
+                self.assertEqual(external.user.display_name, name)
+        self.assertEqual(ids[0], ids[1])
+        self.assertEqual(len(calls), 2)

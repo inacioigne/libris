@@ -6,14 +6,17 @@ from api.cataloging.workspaces import publication, service, validation
 from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreate, WorkspaceCreated, WorkspaceList, WorkspaceValidation, WorkspacePublication, PublicationValidationError
 from api.database import get_session
 from api.auth import Identity, authenticated_identity
+from api.users.dependencies import get_current_user
 
 NOT_FOUND = {"description": "Workspace não encontrado ou sem acesso"}
 router = APIRouter(
     prefix="/bibliographic/workspaces",
     tags=["bibliographic workspaces"],
+    dependencies=[Depends(get_current_user)],
     responses={
         401: {"description": "Credencial Bearer ausente, inválida ou expirada",
               "headers": {"WWW-Authenticate": {"schema": {"type": "string"}, "example": "Bearer"}}},
+        403: {"description": "Acesso negado"},
         503: {"description": "Serviço de autenticação indisponível"},
     },
 )

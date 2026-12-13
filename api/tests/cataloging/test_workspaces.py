@@ -12,6 +12,7 @@ from uuid import UUID
 from fastapi.testclient import TestClient
 
 from api.database import get_session
+from api.users.dependencies import get_current_user
 from api.main import app
 from api.cataloging.workspaces.models import Workspace, WorkspaceRevision, WorkspaceRevisionProfile
 
@@ -25,6 +26,7 @@ def payload(content):
 class CreateWorkspaceTest(unittest.TestCase):
     def setUp(self) -> None:
         self.session = Mock()
+        app.dependency_overrides[get_current_user] = lambda: None
         from types import SimpleNamespace
         self.session.get.side_effect = lambda model, key: SimpleNamespace(entity_type="work")
         app.dependency_overrides[get_session] = lambda: self.session

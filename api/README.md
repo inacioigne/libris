@@ -160,9 +160,9 @@ O serviço `resolve_or_provision_user` recebe uma identidade já autenticada.
 No primeiro uso, cria o usuário interno e o vínculo externo na mesma
 transação. Nos usos seguintes, resolve o mesmo UUID pelo par exato
 `(issuer, subject)`, sem associar usuários por e-mail ou username. O serviço
-já pode ser chamado diretamente, mas **ainda não está ativo nas rotas HTTP**.
-A integração com `get_current_user` e a decisão de negar acesso a usuários
-inativos ou bloqueados ficam para a etapa 4.
+é aplicado por `get_current_user` a todo o router de workspaces bibliográficos.
+Contas inativas ou bloqueadas recebem o mesmo 403, sem sincronização. Rotas
+públicas não provisionam usuários.
 
 | Claim do access token | Destino | Obrigatório |
 | --- | --- | --- |
@@ -216,9 +216,10 @@ def resolve_user_id(authenticated: Identity) -> UUID:
         return resolve_or_provision_user(session, authenticated).id
 ```
 
-`get_session` fecha a sessão sem fazer commit automático. Na etapa 4,
-`get_current_user` precisará definir explicitamente uma fronteira transacional
-que persista o provisionamento inclusive em endpoints GET.
+`get_session` fecha a sessão sem commit automático. Antes do handler,
+`get_current_user` confirma a transação de provisionamento, inclusive em GET.
+Uma falha nessa transação impede a operação bibliográfica. A operação tem sua
+própria transação: mesmo um primeiro acesso que retorna 404 mantém a conta criada.
 
 Para criar as tabelas no PostgreSQL de desenvolvimento, execute na pasta
 `api`, com as variáveis `POSTGRES_*` do banco local:
