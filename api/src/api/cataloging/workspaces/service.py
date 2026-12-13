@@ -5,6 +5,7 @@ from sqlalchemy import delete as sql_delete, func, select
 from sqlalchemy.orm import Session
 from api.cataloging.workspaces.models import Workspace, WorkspaceRevision, WorkspaceRevisionProfile
 from api.cataloging.profiles.models import CatalogingProfile, CatalogingProfileVersion
+from api.cataloging.workspaces.permissions import get_owned_workspace, workspace_not_found, workspace_owner_filter
 from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreate, WorkspaceList, WorkspaceSummary
 
 
@@ -26,7 +27,7 @@ def create(session: Session, data: WorkspaceCreate, identity_id: str) -> UUID:
 
 
 def list_workspaces(session: Session, identity_id: str, limit: int, offset: int) -> WorkspaceList:
-    owner = Workspace.owner_id == identity_id
+    owner = workspace_owner_filter(identity_id)
     total = session.scalar(select(func.count()).select_from(Workspace).where(owner))
     rows = session.execute(
         select(Workspace.id, Workspace.state, Workspace.current_revision, Workspace.created_at, Workspace.updated_at)
@@ -37,10 +38,7 @@ def list_workspaces(session: Session, identity_id: str, limit: int, offset: int)
 
 
 def delete(session: Session, workspace_id: UUID, identity_id: str) -> None:
-    workspace = session.scalar(select(Workspace).where(
-        Workspace.id == workspace_id, Workspace.owner_id == identity_id).with_for_update())
-    if workspace is None:
-        raise HTTPException(status_code=404, detail="Workspace não encontrado")
+    workspace = get_owned_workspace(session, workspace_id, identity_id, for_update=True)
     if workspace.state != "open":
         raise HTTPException(status_code=409, detail="Workspace publicado não pode ser excluído")
     session.execute(sql_delete(WorkspaceRevisionProfile).where(WorkspaceRevisionProfile.workspace_id == workspace_id))
@@ -49,12 +47,12 @@ def delete(session: Session, workspace_id: UUID, identity_id: str) -> None:
     session.commit()
 
 
-def get(session: Session, workspace_id: UUID) -> WorkspaceContent:
+def get(session: Session, workspace_id: UUID, identity_id: str) -> WorkspaceContent:
     row = session.execute(select(Workspace, WorkspaceRevision).join(
         WorkspaceRevision, (WorkspaceRevision.workspace_id == Workspace.id) &
-        (WorkspaceRevision.revision_no == Workspace.current_revision)).where(Workspace.id == workspace_id)).first()
+        (WorkspaceRevision.revision_no == Workspace.current_revision)).where(Workspace.id == workspace_id, workspace_owner_filter(identity_id))).first()
     if row is None:
-        raise HTTPException(status_code=404, detail="Workspace não encontrado")
+        raise workspace_not_found()
     workspace, revision = row
     profiles = session.scalars(select(WorkspaceRevisionProfile).where(
         WorkspaceRevisionProfile.workspace_id == workspace_id, WorkspaceRevisionProfile.revision_no == workspace.current_revision)).all()
@@ -65,9 +63,7 @@ def get(session: Session, workspace_id: UUID) -> WorkspaceContent:
 def update(session: Session, workspace_id: UUID, content: dict[str, Any], if_match: str | None, identity_id: str) -> int:
     if if_match is None:
         raise HTTPException(status_code=428, detail="If-Match é obrigatório")
-    workspace = session.scalar(select(Workspace).where(Workspace.id == workspace_id).with_for_update())
-    if workspace is None:
-        raise HTTPException(status_code=404, detail="Workspace não encontrado")
+    workspace = get_owned_workspace(session, workspace_id, identity_id, for_update=True)
     if if_match != f'"{workspace.current_revision}"':
         raise HTTPException(status_code=412, detail="Revisão desatualizada")
     if workspace.state != "open":

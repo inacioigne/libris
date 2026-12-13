@@ -15,7 +15,7 @@ class ValidationTest(unittest.TestCase):
         self.id = uuid4()
         self.profile = json.loads((Path(__file__).parents[2] / 'cataloging_profiles/bibframe-work-default/1.0.0.json').read_text())
         self.session = Mock()
-        self.row = SimpleNamespace(owner_id='owner', revision_no=3, content={'title': {'main_title': 'Obra'}},
+        self.row = SimpleNamespace(revision_no=3, content={'title': {'main_title': 'Obra'}},
                                    entity_key='$', profile_id=self.profile['id'], profile_version='1.0.0', definition=self.profile)
         self.session.execute.return_value.all.return_value = [self.row]
 
@@ -41,9 +41,8 @@ class ValidationTest(unittest.TestCase):
             validate(self.session, self.id, 'owner')
         self.assertEqual(error.exception.status_code, 503)
 
-    def test_missing_forbidden_and_missing_revision(self):
-        for rows in ([], [SimpleNamespace(owner_id='other', revision_no=3)],
-                     [SimpleNamespace(owner_id='owner', revision_no=None)]):
+    def test_missing_or_missing_revision(self):
+        for rows in ([], [SimpleNamespace(revision_no=None)]):
             self.session.execute.return_value.all.return_value = rows
             with self.assertRaises(HTTPException) as error:
                 validate(self.session, self.id, 'owner')

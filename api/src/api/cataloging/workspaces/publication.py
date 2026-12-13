@@ -6,7 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from api.cataloging.workspaces import validation
-from api.cataloging.workspaces.models import Workspace, WorkspacePublicationRecord
+from api.cataloging.workspaces.models import WorkspacePublicationRecord
+from api.cataloging.workspaces.permissions import get_owned_workspace
 from api.cataloging.workspaces.schemas import PublicationRecord, WorkspacePublication
 from api.cataloging.works.models import Work, WorkBibliographicContent
 
@@ -17,10 +18,7 @@ def _single(value):
 
 def publish(session: Session, workspace_id: UUID, identity_id: str) -> tuple[WorkspacePublication, bool]:
     try:
-        workspace = session.scalar(select(Workspace).where(
-            Workspace.id == workspace_id, Workspace.owner_id == identity_id).with_for_update())
-        if workspace is None:
-            raise HTTPException(404, detail='Workspace não encontrado')
+        workspace = get_owned_workspace(session, workspace_id, identity_id, for_update=True)
         if workspace.state == 'published':
             records = session.scalars(select(WorkspacePublicationRecord).where(
                 WorkspacePublicationRecord.workspace_id == workspace_id).order_by(WorkspacePublicationRecord.entity_key)).all()

@@ -7,7 +7,16 @@ from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreate,
 from api.database import get_session
 from api.auth import Identity, authenticated_identity
 
-router = APIRouter(prefix="/bibliographic/workspaces", tags=["bibliographic workspaces"])
+NOT_FOUND = {"description": "Workspace não encontrado ou sem acesso"}
+router = APIRouter(
+    prefix="/bibliographic/workspaces",
+    tags=["bibliographic workspaces"],
+    responses={
+        401: {"description": "Credencial Bearer ausente, inválida ou expirada",
+              "headers": {"WWW-Authenticate": {"schema": {"type": "string"}, "example": "Bearer"}}},
+        503: {"description": "Serviço de autenticação indisponível"},
+    },
+)
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=WorkspaceCreated)
 def create_workspace(data: WorkspaceCreate, response: Response, session: Session = Depends(get_session), identity: Identity = Depends(authenticated_identity)) -> WorkspaceCreated:
@@ -24,13 +33,18 @@ def list_workspaces(
     identity: Identity = Depends(authenticated_identity)) -> WorkspaceList:
     return service.list_workspaces(session, identity.id, limit, offset)
 
-@router.get("/{workspace_id}", response_model=WorkspaceContent)
-def read_workspace(workspace_id: UUID, response: Response, session: Session = Depends(get_session)) -> WorkspaceContent:
-    workspace = service.get(session, workspace_id)
+@router.get("/{workspace_id}", response_model=WorkspaceContent, responses={404: NOT_FOUND})
+def read_workspace(workspace_id: UUID, response: Response, session: Session = Depends(get_session),
+                   identity: Identity = Depends(authenticated_identity)) -> WorkspaceContent:
+    workspace = service.get(session, workspace_id, identity.id)
     response.headers["ETag"] = f'"{workspace.revision}"'
     return workspace
 
-@router.put("/{workspace_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.put("/{workspace_id}", status_code=status.HTTP_204_NO_CONTENT,
+            responses={404: NOT_FOUND,
+                       409: {"description": "Workspace publicado não pode ser alterado"},
+                       412: {"description": "Revisão desatualizada"},
+                       428: {"description": "If-Match é obrigatório"}})
 def update_workspace(workspace_id: UUID, data: dict[str, Any], response: Response,
                  if_match: str | None = Header(default=None), session: Session = Depends(get_session),
                  identity: Identity = Depends(authenticated_identity)) -> None:
@@ -38,15 +52,15 @@ def update_workspace(workspace_id: UUID, data: dict[str, Any], response: Respons
     response.headers["ETag"] = f'"{revision}"'
 
 @router.delete("/{workspace_id}", status_code=status.HTTP_204_NO_CONTENT,
-               responses={404: {"description": "Workspace não encontrado ou sem acesso"},
+               responses={404: NOT_FOUND,
                           409: {"description": "Workspace publicado não pode ser excluído"}})
 def delete_workspace(workspace_id: UUID, session: Session = Depends(get_session),
                      identity: Identity = Depends(authenticated_identity)) -> None:
     service.delete(session, workspace_id, identity.id)
 
 @router.post("/{workspace_id}/validation", response_model=WorkspaceValidation,
-             responses={404: {"description": "Workspace não encontrado"},
-                        503: {"description": "Perfil indisponível ou inválido"}})
+             responses={404: NOT_FOUND,
+                        503: {"description": "Serviço de autenticação indisponível ou perfil indisponível ou inválido"}})
 def validate_workspace(workspace_id: UUID, session: Session = Depends(get_session),
                        identity: Identity = Depends(authenticated_identity)) -> WorkspaceValidation:
     return validation.validate(session, workspace_id, identity.id)
@@ -54,10 +68,10 @@ def validate_workspace(workspace_id: UUID, session: Session = Depends(get_sessio
 
 @router.post("/{workspace_id}/publication", status_code=status.HTTP_201_CREATED, response_model=WorkspacePublication,
              responses={200: {"model": WorkspacePublication, "description": "Publicação já realizada"},
-                        404: {"description": "Workspace não encontrado ou sem acesso"},
+                        404: NOT_FOUND,
                         409: {"description": "Conflito ou publicação não suportada"},
                         422: {"model": PublicationValidationError, "description": "Revisão inválida (erros e avisos)"},
-                        503: {"description": "Perfil indisponível, inválido ou incompatível"}})
+                        503: {"description": "Serviço de autenticação indisponível ou perfil indisponível, inválido ou incompatível"}})
 def publish_workspace(workspace_id: UUID, response: Response, session: Session = Depends(get_session),
                       identity: Identity = Depends(authenticated_identity)) -> WorkspacePublication:
     result, created = publication.publish(session, workspace_id, identity.id)

@@ -144,7 +144,7 @@ class WorkspaceServiceTest(unittest.TestCase):
         from uuid import uuid4
         self.id = uuid4()
         self.session = Mock()
-        self.workspace = Workspace(id=self.id, owner_id="anonymous", state="open", current_revision=1)
+        self.workspace = Workspace(id=self.id, owner_id="oidc:test", state="open", current_revision=1)
         self.session.scalar.return_value = self.workspace
         self.session.scalars.return_value.all.return_value = []
 
@@ -230,7 +230,7 @@ class WorkspaceListIntegrationTest(unittest.TestCase):
         from sqlalchemy.orm import Session
         self.connection = engine.connect()
         self.transaction = self.connection.begin()
-        self.session = Session(bind=self.connection)
+        self.session = Session(bind=self.connection, join_transaction_mode='create_savepoint')
         app.dependency_overrides[get_session] = lambda: self.session
         self.addCleanup(self.connection.close)
         self.addCleanup(self.transaction.rollback)

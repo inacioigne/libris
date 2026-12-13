@@ -13,6 +13,20 @@ uv run fastapi dev
 O endpoint `GET /health` responde com `{"status": "ok"}`. A documentação
 interativa da API fica disponível em `/docs`.
 
+## Autenticação e acesso aos workspaces
+
+Todas as operações em `/bibliographic/workspaces` exigem
+`Authorization: Bearer $TOKEN`. Token ausente, inválido ou expirado retorna
+`401` com `WWW-Authenticate: Bearer`; indisponibilidade do serviço de
+autenticação retorna `503`.
+
+Apenas o proprietário pode consultar, editar, excluir, validar ou publicar
+um workspace. A listagem e seu total incluem somente workspaces da identidade
+autenticada. Um workspace inexistente ou de outro usuário retorna a mesma
+resposta `404`, com `{"detail":"Workspace não encontrado"}`, sem ETag nem
+informações do recurso. A API usa o identificador opaco da identidade OIDC
+autenticada para propriedade e autoria, não dados enviados pelo cliente.
+
 ## Criar um workspace bibliográfico
 
 `POST /bibliographic/workspaces` exige conteúdo e um perfil de obra existente,
@@ -28,12 +42,25 @@ o vínculo estiver ausente, for inválido ou a versão não existir. Retorna `20
 `{"id": "<UUID>"}`, o cabeçalho `Location` com a URI do workspace e o
 cabeçalho `ETag` com a versão inicial `"1"`.
 
-O conteúdo é persistido no PostgreSQL como primeira revisão. A URI em `Location` permite consultar o recurso com `GET`. A resposta inclui
-`id`, `revision`, `content`, `profiles` e `ETag`. `PUT` substitui o conteúdo
-e cria uma revisão; envie o token de acesso e o `ETag` atual em `If-Match`. A ausência do
-cabeçalho retorna 428, revisão desatualizada retorna 412 e workspace publicado
-retorna 409. O formato dos dados do
-workspace poderá mudar quando o contrato de catalogação for definido.
+O conteúdo é persistido no PostgreSQL como primeira revisão. Consulte o recurso
+na URI retornada em `Location`:
+
+```sh
+curl -i "http://localhost:8000/bibliographic/workspaces/$WORKSPACE_ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+O corpo inclui `id`, `revision`, `content` e `profiles`; o cabeçalho `ETag`
+identifica a revisão corrente. Para substituir o conteúdo via `PUT`, envie o
+ETag atual em `If-Match` (incluindo as aspas). Um PUT bem-sucedido retorna `204`
+e um novo ETag.
+
+`If-Match` controla concorrência, não substitui autorização. Em um PUT
+autenticado, a ausência do cabeçalho retorna `428` antes da busca pelo recurso.
+Com o cabeçalho presente, a API verifica a propriedade antes de comparar a
+revisão; um ETag desatualizado de workspace próprio retorna `412`. Com a
+revisão atual, editar um workspace próprio publicado retorna `409`. O
+proprietário ainda pode consultá-lo, validá-lo e repetir a publicação.
 
 ## Excluir um workspace bibliográfico
 
@@ -191,8 +218,8 @@ O emissor exato é `http://localhost:8080/realms/libris`; dentro do Compose a
 API consulta as chaves em `http://keycloak:8080/realms/libris/protocol/openid-connect/certs`.
 Fora do Compose, configure `OIDC_ISSUER`, `OIDC_JWKS_URL` e `OIDC_AUDIENCE`
 conforme necessário. A identidade gravada é um hash estável do par emissor e
-sujeito. Registros históricos anônimos permanecem intactos; GET e PUT ainda não
-verificam a propriedade do workspace e não devem ser expostos como serviços de produção.
+sujeito. Registros históricos anônimos permanecem intactos e não são acessíveis
+por estas rotas a identidades OIDC.
 
 ## Listar perfis de catalogação
 
@@ -213,13 +240,23 @@ importações posteriores preservam a recomendação existente. A definição co
 é consultada no PostgreSQL em
 `GET /cataloging-profiles/bibframe-work-default/versions/1.0.0`.
 
-Execute os testes de integração somente em um banco de teste dedicado, já
-migrado, com as variáveis `POSTGRES_*` correspondentes e
-`LIBRIS_TEST_DATABASE=1`:
+## Testar a API e a autorização dos workspaces
+
+Use exclusivamente um PostgreSQL dedicado a testes. Antes de executar a
+suíte, confirme que `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`,
+`POSTGRES_USER` e `POSTGRES_PASSWORD` apontam para esse banco, nunca para o
+banco de desenvolvimento ou do Keycloak. Na pasta `api`, execute:
 
 ```sh
+export LIBRIS_TEST_DATABASE=1
+uv run alembic upgrade head
 uv run python -m unittest discover -s tests -v
 ```
+
+Para executar somente os testes de autorização, mantenha as mesmas variáveis
+e use `uv run python -m unittest discover -s tests -p test_workspace_authorization.py -v`.
+Os testes não precisam de um Keycloak ativo. Sem `LIBRIS_TEST_DATABASE=1`, os
+cenários de integração com PostgreSQL são ignorados.
 
 ## Buscar obras no catálogo
 

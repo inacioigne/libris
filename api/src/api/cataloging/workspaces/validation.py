@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from api.cataloging.profiles.import_profile import validate_definition
 from api.cataloging.profiles.models import CatalogingProfileVersion
 from api.cataloging.workspaces.models import Workspace, WorkspaceRevision, WorkspaceRevisionProfile
+from api.cataloging.workspaces.permissions import workspace_not_found, workspace_owner_filter
 from api.cataloging.workspaces.schemas import ValidationIssue, ValidationProfile, WorkspaceValidation
 
 
@@ -43,7 +44,7 @@ def _fields(fields: list[dict], content: dict, path: str, issues: list[Validatio
 def validate_snapshot(session: Session, workspace_id, identity_id: str) -> tuple[WorkspaceValidation, dict]:
     # Uma única consulta fixa a revisão, o conteúdo e todos os vínculos no mesmo snapshot.
     rows = session.execute(
-        select(Workspace.owner_id, WorkspaceRevision.revision_no, WorkspaceRevision.content,
+        select(WorkspaceRevision.revision_no, WorkspaceRevision.content,
                WorkspaceRevisionProfile.entity_key, WorkspaceRevisionProfile.profile_id,
                WorkspaceRevisionProfile.profile_version, CatalogingProfileVersion.definition)
         .select_from(Workspace)
@@ -53,10 +54,10 @@ def validate_snapshot(session: Session, workspace_id, identity_id: str) -> tuple
                    (WorkspaceRevisionProfile.revision_no == WorkspaceRevision.revision_no))
         .outerjoin(CatalogingProfileVersion, (CatalogingProfileVersion.profile_id == WorkspaceRevisionProfile.profile_id) &
                    (CatalogingProfileVersion.version == WorkspaceRevisionProfile.profile_version))
-        .where(Workspace.id == workspace_id).order_by(WorkspaceRevisionProfile.entity_key)
+        .where(Workspace.id == workspace_id, workspace_owner_filter(identity_id)).order_by(WorkspaceRevisionProfile.entity_key)
     ).all()
-    if not rows or rows[0].owner_id != identity_id or rows[0].revision_no is None:
-        raise HTTPException(status_code=404, detail='Workspace não encontrado')
+    if not rows or rows[0].revision_no is None:
+        raise workspace_not_found()
     issues: list[ValidationIssue] = []
     profiles: list[ValidationProfile] = []
     for row in rows:
