@@ -198,6 +198,20 @@ class WorkspaceServiceTest(unittest.TestCase):
         self.session.delete.assert_called_once_with(self.workspace)
         self.session.commit.assert_called_once()
 
+    def test_main_title_handles_single_occurrences_and_incomplete_content(self):
+        from api.cataloging.workspaces.publication import main_title
+        for content, expected in (
+            ({}, None),
+            ({"title": {"main_title": "Dom Casmurro"}}, "Dom Casmurro"),
+            ({"title": [{"main_title": ["Dom Casmurro"]}]}, "Dom Casmurro"),
+            ({"title": None}, None),
+            ({"title": "inválido"}, None),
+            ({"title": {"main_title": "  "}}, None),
+            ({"title": {"main_title": 42}}, None),
+        ):
+            with self.subTest(content=content):
+                self.assertEqual(main_title(content), expected)
+
 
 class WorkspaceContractTest(unittest.TestCase):
     def test_openapi_exposes_workspace_routes(self) -> None:
@@ -266,7 +280,8 @@ class WorkspaceListIntegrationTest(unittest.TestCase):
         first = self.client.get("/bibliographic/workspaces?limit=2").json()
         self.assertEqual((first["total"], first["limit"], first["offset"]), (3, 2, 0))
         self.assertEqual([item["id"] for item in first["items"]], expected[:2])
-        self.assertEqual(set(first["items"][0]), {"id", "state", "revision", "created_at", "updated_at", "created_by", "owner", "last_modified_by"})
+        self.assertEqual(set(first["items"][0]), {"id", "state", "revision", "title", "created_at", "updated_at", "created_by", "owner", "last_modified_by"})
+        self.assertIsNone(first["items"][0]["title"])
         self.assertEqual(first["items"][0]["state"], "open")
         self.assertEqual(first["items"][0]["created_by"]["id"], first["items"][0]["owner"]["id"])
         self.assertEqual(first["items"][0]["last_modified_by"]["id"], first["items"][0]["owner"]["id"])
@@ -277,9 +292,12 @@ class WorkspaceListIntegrationTest(unittest.TestCase):
         self.assertEqual((other["total"], other["items"][0]["id"]), (1, ids[3]))
         empty = self.client.get("/bibliographic/workspaces", headers={"Authorization": f"Bearer {self.make_token(sub='empty')}"}).json()
         self.assertEqual(empty, {"items": [], "total": 0, "limit": 20, "offset": 0})
-        self.assertEqual(self.client.put(f"/bibliographic/workspaces/{expected[-1]}", json={"title": "Novo"}, headers={"If-Match": '"1"'}).status_code, 204)
+        self.assertEqual(self.client.put(f"/bibliographic/workspaces/{expected[-1]}", json={"title": {"main_title": "Dom Casmurro"}}, headers={"If-Match": '"1"'}).status_code, 204)
         updated = self.client.get("/bibliographic/workspaces").json()["items"][0]
-        self.assertEqual((updated["id"], updated["revision"]), (expected[-1], 2))
+        self.assertEqual((updated["id"], updated["revision"], updated["title"]), (expected[-1], 2, "Dom Casmurro"))
+        self.assertEqual(self.client.put(f"/bibliographic/workspaces/{expected[-1]}", json={"title": [{"main_title": ["   "]}]}, headers={"If-Match": '"2"'}).status_code, 204)
+        removed = self.client.get("/bibliographic/workspaces").json()["items"][0]
+        self.assertEqual((removed["revision"], removed["title"]), (3, None))
 
     def test_listing_select_count_is_constant_for_1_10_and_20_items(self):
         from sqlalchemy import event

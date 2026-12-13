@@ -65,6 +65,7 @@ function WorkspaceTable({
             <thead>
               <tr className="border-b">
                 <th scope="col" className="p-3">ID</th>
+                <th scope="col" className="p-3">Título</th>
                 <th scope="col" className="p-3">Status</th>
                 <th scope="col" className="p-3">Revisão</th>
                 <th scope="col" className="p-3">Última atualização (Manaus)</th>
@@ -74,6 +75,7 @@ function WorkspaceTable({
               {items.map((item) => (
                 <tr className="border-b" key={item.id}>
                   <td className="p-3 font-mono">{item.id}</td>
+                  <td className="p-3">{item.title ?? "Sem título"}</td>
                   <td className="p-3">{stateLabels[item.state] ?? item.state}</td>
                   <td className="p-3">{item.revision}</td>
                   <td className="whitespace-nowrap p-3">

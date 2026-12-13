@@ -12,6 +12,7 @@ export type WorkspaceList = {
     id: string;
     state: string;
     revision: number;
+    title: string | null;
     updated_at: string;
   }[];
   total: number;

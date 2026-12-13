@@ -17,6 +17,13 @@ def _single(value):
     return value[0] if isinstance(value, list) and value else value
 
 
+def main_title(content):
+    """Retorna o título principal nas formas de ocorrência aceitas pelo perfil."""
+    title = _single(content.get('title')) if isinstance(content, dict) else None
+    value = _single(title.get('main_title')) if isinstance(title, dict) else None
+    return value if isinstance(value, str) and value.strip() else None
+
+
 def publish(session: Session, workspace_id: UUID, user_id: UUID) -> tuple[WorkspacePublication, bool]:
     try:
         workspace = get_owned_workspace(session, workspace_id, user_id, for_update=True)
@@ -37,12 +44,11 @@ def publish(session: Session, workspace_id: UUID, user_id: UUID) -> tuple[Worksp
             raise HTTPException(409, detail='Vínculos de publicação não suportados')
         # O contrato atual do perfil de obra usa title.main_title; aceita também
         # a forma de ocorrência única em lista admitida pelo validador.
-        title = _single(content.get('title'))
-        main_title = _single(title.get('main_title')) if isinstance(title, dict) else None
-        if not isinstance(main_title, str) or not main_title.strip():
+        preferred_title = main_title(content)
+        if preferred_title is None:
             raise HTTPException(503, detail='Perfil da revisão incompatível com a publicação')
         work_id = uuid4()
-        session.add(Work(id=work_id, preferred_title=main_title))
+        session.add(Work(id=work_id, preferred_title=preferred_title))
         session.flush()
         session.add(WorkBibliographicContent(work_id=work_id, content=content))
         session.add(WorkspacePublicationRecord(workspace_id=workspace_id, revision_no=result.revision,
