@@ -193,6 +193,46 @@ que o hash ainda corresponda à conta; novos registros exigem exatamente uma
 identidade externa compatível. Uma associação impossível interrompe toda a
 transação. A remoção das colunas históricas exige outra migration.
 
+### Atribuições da catalogação (revisão 0010)
+
+| Campo | Significado e atribuição |
+|---|---|
+| `workspaces.created_by_id` | Criador original. O serviço grava o UUID autenticado na criação e nenhuma operação posterior o altera. |
+| `workspaces.owner_id` | Responsável atual. Inicia igual ao criador; é o único destes campos que determina acesso. |
+| `workspace_revisions.author_id` | Operador que salvou aquela revisão; revisões posteriores não substituem sua autoria. |
+| `workspace_publication_records.published_by_id` | Operador autenticado que efetivamente publicou. |
+| `workspace_publication_records.published_at` | Instante da primeira publicação bem-sucedida, com fuso, obtido do PostgreSQL uma vez por operação. |
+
+Esses campos identificam operadores do Libris, não autores bibliográficos
+representados em BIBFRAME. Não fazem parte dos payloads administrativos do
+cliente nem alteram as respostas. A primeira publicação cria obra, registro
+e metadados na mesma transação (201); uma repetição autorizada apenas lê o
+resultado persistido (200), inclusive se os metadados históricos forem nulos.
+
+```mermaid
+erDiagram
+    USERS ||--o{ WORKSPACES : cria
+    USERS ||--o{ WORKSPACES : responde_por
+    WORKSPACES ||--|{ WORKSPACE_REVISIONS : possui
+    USERS ||--o{ WORKSPACE_REVISIONS : escreve
+    WORKSPACE_REVISIONS ||--o{ WORKSPACE_PUBLICATION_RECORDS : origina
+    USERS o|--o{ WORKSPACE_PUBLICATION_RECORDS : publica
+```
+
+Para migrar de 0009, suspenda as escritas e faça backup. Execute
+`uv run alembic current`, `uv run alembic upgrade head` e `uv run alembic check`
+na pasta da API. A migration recupera o criador exclusivamente pelo autor da
+revisão 1. Se ela faltar ou não tiver usuário válido, a transação é interrompida:
+investigue o histórico, sem usar o proprietário atual como substituto.
+A versão anterior não registrava publicador e instante de publicação; os dois
+campos permanecem nulos no legado. As novas FKs impedem exclusão do usuário
+referenciado e uma constraint rejeita pares de publicação parcialmente nulos.
+
+Execute a suíte conforme **Testar a API e a autorização dos workspaces**, com
+PostgreSQL dedicado e `LIBRIS_TEST_DATABASE=1`. O downgrade para 0009 descarta
+os três novos campos, inclusive atribuições registradas após o upgrade; valide-o
+apenas no banco descartável. Ele não remove revisões, obras ou publicações.
+
 ### Provisionamento Just-in-Time (JIT)
 
 O serviço `resolve_or_provision_user` recebe uma identidade já autenticada.

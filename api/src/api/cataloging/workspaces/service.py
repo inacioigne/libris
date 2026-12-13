@@ -18,7 +18,7 @@ def create(session: Session, data: WorkspaceCreate, user_id: UUID) -> UUID:
     if profile.entity_type != 'work':
         raise HTTPException(status_code=422, detail='O perfil da entidade raiz deve ser do tipo work')
     workspace_id = uuid4()
-    session.add(Workspace(id=workspace_id, owner_id=user_id, current_revision=1))
+    session.add(Workspace(id=workspace_id, created_by_id=user_id, owner_id=user_id, current_revision=1))
     session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=1, content=data.content, author_id=user_id))
     session.add(WorkspaceRevisionProfile(workspace_id=workspace_id, revision_no=1, entity_key=binding.entity_key,
                                         profile_id=binding.profile_id, profile_version=binding.profile_version))

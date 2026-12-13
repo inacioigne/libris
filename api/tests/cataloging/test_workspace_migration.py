@@ -7,10 +7,8 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 
 from api.auth import Identity
-from api.cataloging.workspaces.models import Workspace, WorkspaceRevision
 from api.database import engine
 
 
@@ -75,9 +73,8 @@ class WorkspaceMigrationTest(unittest.TestCase):
         self.sql("INSERT INTO workspace_revision_profiles VALUES (:w,2,'$','p','1')", w=wid)
         before = self.snapshot()
         self.upgrade()
-        with Session(self.db) as session:
-            self.assertEqual(session.get(Workspace, wid).owner.id, owner)
-            self.assertEqual(session.get(WorkspaceRevision, (wid, 1)).author.id, author)
+        self.assertEqual(self.sql("SELECT owner_id FROM workspaces WHERE id=:w", w=wid).scalar_one(), owner)
+        self.assertEqual(self.sql("SELECT author_id FROM workspace_revisions WHERE workspace_id=:w AND revision_no=1", w=wid).scalar_one(), author)
         self.sql("UPDATE users SET status='inactive' WHERE id=:u", u=author)
         self.author_identity = self.sql("SELECT issuer,subject FROM user_identities WHERE user_id=:u", u=author).one()
         self.sql("DELETE FROM user_identities WHERE user_id=:u", u=author)

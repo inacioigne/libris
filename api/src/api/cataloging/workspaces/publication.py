@@ -2,7 +2,7 @@
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from api.cataloging.workspaces import validation
@@ -43,7 +43,9 @@ def publish(session: Session, workspace_id: UUID, user_id: UUID) -> tuple[Worksp
         session.add(Work(id=work_id, preferred_title=main_title))
         session.flush()
         session.add(WorkBibliographicContent(work_id=work_id, content=content))
+        published_at = session.scalar(select(func.statement_timestamp()))
         session.add(WorkspacePublicationRecord(workspace_id=workspace_id, revision_no=result.revision,
+                                               published_by_id=user_id, published_at=published_at,
                                                entity_key='$', entity_type='work', work_id=work_id))
         workspace.state = 'published'
         session.commit()

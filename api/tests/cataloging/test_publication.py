@@ -37,7 +37,7 @@ class PublicationTest(unittest.TestCase):
         self.assertIsInstance(content, WorkBibliographicContent)
         self.assertEqual(content.content, self.content)
         self.assertEqual((record.work_id, record.revision_no), (work.id, 2))
-        self.assertIsNotNone(self.session.scalar.call_args.args[0]._for_update_arg)
+        self.assertIsNotNone(self.session.scalar.call_args_list[0].args[0]._for_update_arg)
         self.session.commit.assert_called_once()
 
     def test_invalid_rolls_back(self):

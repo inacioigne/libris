@@ -49,7 +49,7 @@ class WorkSearchIntegrationTest(unittest.TestCase):
         self.session.add(user)
         self.session.flush()
         workspace_id = uuid4()
-        self.session.add(Workspace(id=workspace_id, owner_id=user.id, current_revision=1))
+        self.session.add(Workspace(id=workspace_id, created_by_id=user.id, owner_id=user.id, current_revision=1))
         self.session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=1, content={'title': 'Dom Casmurro', 'isbn': '9788535914849'}, author_id=user.id))
         self.session.flush()
 

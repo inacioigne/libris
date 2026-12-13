@@ -159,7 +159,7 @@ class WorkspaceAuthorizationTest(unittest.TestCase):
             self.assertIsNone(self.session.scalar(select(Workspace.id).filter_by(owner_id=user.id)))
 
     def test_creation_and_get_are_bound_to_authenticated_identity(self):
-        for field in ('owner_id', 'author_id'):
+        for field in ('created_by_id', 'owner_id', 'author_id', 'published_by_id', 'published_at'):
             self.assertEqual(self.client.post(ROOT, json=PAYLOAD | {field: B.id}).status_code, 422)
         self.assertEqual(self.client.get(ROOT).json()['total'], 0)
         workspace_id, path = self.create_workspace()
@@ -186,6 +186,72 @@ class WorkspaceAuthorizationTest(unittest.TestCase):
             self.assertEqual(self.client.get(path).status_code, 200)
         self.as_identity(replace(B, subject="outro", email="shared@example.test"))
         self.assert_hidden(self.client.get(path))
+
+    def test_publication_failure_after_flush_restores_catalog(self):
+        from sqlalchemy import event
+        from api.cataloging.works.models import WorkBibliographicContent
+
+        wid, path = self.create_workspace()
+        works = set(self.session.scalars(select(Work.id)))
+        contents = set(self.session.scalars(select(WorkBibliographicContent.work_id)))
+
+        def fail_insert(mapper, connection, record):
+            raise RuntimeError("falha de persistência simulada")
+
+        event.listen(WorkspacePublicationRecord, "after_insert", fail_insert)
+        try:
+            with self.assertRaisesRegex(RuntimeError, "falha de persistência"):
+                self.client.post(path + "/publication")
+        finally:
+            event.remove(WorkspacePublicationRecord, "after_insert", fail_insert)
+        self.assertEqual(self.session.get(Workspace, wid).state, "open")
+        self.assertIsNone(self.session.get(WorkspacePublicationRecord, (wid, "$")))
+        self.assertEqual(set(self.session.scalars(select(Work.id))), works)
+        self.assertEqual(set(self.session.scalars(select(WorkBibliographicContent.work_id))), contents)
+
+    def test_creator_revision_author_and_publisher_are_independent(self):
+        wid, path = self.create_workspace()
+        workspace = self.session.get(Workspace, wid)
+        creator = UUID(self.client.get("/users/me").json()["id"])
+        self.assertEqual((workspace.created_by.id, workspace.owner.id), (creator, creator))
+        self.as_identity(B)
+        editor = UUID(self.client.get("/users/me").json()["id"])
+        workspace.owner_id = editor
+        self.session.commit()
+        self.as_identity(A)
+        self.assert_hidden(self.client.get(path))
+        self.as_identity(B)
+        self.assertEqual(self.client.put(path, json=CONTENT, headers={"If-Match": '"1"'}).status_code, 204)
+        self.assertEqual(self.client.put(path, json={}, headers={"If-Match": '"1"'}).status_code, 412)
+        self.as_identity(replace(B, subject="publicador"))
+        publisher = UUID(self.client.get("/users/me").json()["id"])
+        workspace.owner_id = publisher
+        self.session.commit()
+        workspace.owner.status = "blocked"
+        self.session.commit()
+        self.assertEqual(self.client.post(path + "/publication").status_code, 403)
+        workspace.owner.status = "active"
+        self.session.commit()
+        first = self.client.post(path + "/publication")
+        self.assertEqual(first.status_code, 201)
+        record = self.session.get(WorkspacePublicationRecord, (wid, "$"))
+        stamp = record.published_at
+        self.assertIsNotNone(stamp.utcoffset())
+        self.assertEqual(record.published_by.id, publisher)
+        self.assertEqual((workspace.created_by.id, workspace.owner.id), (creator, publisher))
+        self.assertEqual([self.session.get(WorkspaceRevision, (wid, n)).author.id for n in (1, 2)],
+                         [creator, editor])
+        workspace.owner_id = editor
+        self.session.commit()
+        self.assert_hidden(self.client.post(path + "/publication"))
+        self.as_identity(B)
+        repeated = self.client.post(path + "/publication")
+        self.assertEqual((repeated.status_code, repeated.json()), (200, first.json()))
+        self.assertEqual((record.published_by_id, record.published_at), (publisher, stamp))
+        record.published_by_id = record.published_at = None
+        self.session.commit()
+        self.assertEqual(self.client.post(path + "/publication").status_code, 200)
+        self.assertEqual((record.published_by_id, record.published_at), (None, None))
 
     def test_list_isolates_items_total_and_pages(self):
         a_ids = {str(self.create_workspace()[0]) for _ in range(2)}

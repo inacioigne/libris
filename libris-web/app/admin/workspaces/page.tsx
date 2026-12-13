@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { listWorkspaces, type WorkspaceList } from "@/lib/workspaces/service";
+import { CardWorkspace } from "@/components/admin/workspaces/cardWorkspace";
 
 const workspacePath = "/admin/workspaces";
 const dateFormat = new Intl.DateTimeFormat("pt-BR", {
@@ -14,6 +15,9 @@ export default function Workspaces({ searchParams }: PageProps<"/admin/workspace
   return (
     <main className="space-y-4 p-4 sm:p-6">
       <h1 className="text-2xl font-semibold">Minhas catalogações</h1>
+      {/* Card Test */}
+      <CardWorkspace />
+
       <Suspense fallback={<p>Carregando catalogações…</p>}>
         <WorkspaceResults searchParams={searchParams} />
       </Suspense>

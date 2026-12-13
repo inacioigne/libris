@@ -16,6 +16,10 @@ class Workspace(Base):
     __tablename__ = "workspaces"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    created_by_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", name="fk_workspaces_created_by_id_users", ondelete="RESTRICT"), index=True,
+    )
+    created_by: Mapped[User] = relationship(foreign_keys=[created_by_id])
     owner_id: Mapped[UUID] = mapped_column(
         ForeignKey("users.id", name="fk_workspaces_owner_id_users", ondelete="RESTRICT"), index=True,
     )
@@ -73,8 +77,15 @@ class WorkspacePublicationRecord(Base):
     entity_key: Mapped[str] = mapped_column(String, primary_key=True)
     revision_no: Mapped[int] = mapped_column(Integer, nullable=False)
     entity_type: Mapped[str] = mapped_column(String, nullable=False)
+    published_by_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("users.id", name="fk_workspace_publication_records_published_by_id_users", ondelete="RESTRICT"),
+        index=True,
+    )
+    published_by: Mapped[User | None] = relationship(foreign_keys=[published_by_id])
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     work_id: Mapped[UUID] = mapped_column(ForeignKey("works.id"), nullable=False, unique=True)
     __table_args__ = (
         ForeignKeyConstraint(["workspace_id", "revision_no"], ["workspace_revisions.workspace_id", "workspace_revisions.revision_no"]),
+        CheckConstraint("(published_by_id IS NULL) = (published_at IS NULL)", name="ck_publication_record_publication_metadata"),
         CheckConstraint("entity_type = 'work'", name="ck_publication_record_entity_type"),
     )
