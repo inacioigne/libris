@@ -13,8 +13,9 @@ from api.main import app
 class PublicationTest(unittest.TestCase):
     def setUp(self):
         self.id = uuid4()
+        self.user_id = uuid4()
         self.session = Mock()
-        self.workspace = Workspace(id=self.id, owner_id='owner', state='open', current_revision=2)
+        self.workspace = Workspace(id=self.id, owner_id=self.user_id, state='open', current_revision=2)
         self.session.scalar.return_value = self.workspace
         self.result = WorkspaceValidation(workspace_id=self.id, revision=2, valid=True, errors=[], warnings=[],
             profiles=[ValidationProfile(entity_key='$', profile_id='bibframe-work-default', profile_version='1.0.0')])
@@ -22,8 +23,8 @@ class PublicationTest(unittest.TestCase):
 
     def publish(self):
         with patch.object(publication.validation, 'validate_snapshot', return_value=(self.result, self.content)) as validate:
-            result = publication.publish(self.session, self.id, 'owner')
-        validate.assert_called_once_with(self.session, self.id, 'owner')
+            result = publication.publish(self.session, self.id, self.user_id)
+        validate.assert_called_once_with(self.session, self.id, self.user_id)
         return result
 
     def test_valid_publication_and_snapshot(self):
@@ -53,7 +54,7 @@ class PublicationTest(unittest.TestCase):
     def test_not_found_or_unowned(self):
         self.session.scalar.return_value = None
         with self.assertRaises(HTTPException) as error:
-            publication.publish(self.session, self.id, 'owner')
+            publication.publish(self.session, self.id, self.user_id)
         self.assertEqual(error.exception.status_code, 404)
         self.session.add.assert_not_called()
 
@@ -62,7 +63,7 @@ class PublicationTest(unittest.TestCase):
         self.workspace.state = 'published'
         self.session.scalars.return_value.all.return_value = [WorkspacePublicationRecord(
             workspace_id=self.id, revision_no=2, entity_key='$', entity_type='work', work_id=work_id)]
-        result, created = publication.publish(self.session, self.id, 'owner')
+        result, created = publication.publish(self.session, self.id, self.user_id)
         self.assertFalse(created)
         self.assertEqual(result.records[0].id, work_id)
         self.session.add.assert_not_called()
@@ -78,7 +79,7 @@ class PublicationTest(unittest.TestCase):
     def test_published_workspace_cannot_be_edited(self):
         self.workspace.state = 'published'
         with self.assertRaises(HTTPException) as error:
-            service.update(self.session, self.id, {}, '"2"', 'owner')
+            service.update(self.session, self.id, {}, '"2"', self.user_id)
         self.assertEqual(error.exception.status_code, 409)
 
     def test_openapi(self):

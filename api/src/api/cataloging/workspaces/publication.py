@@ -16,9 +16,9 @@ def _single(value):
     return value[0] if isinstance(value, list) and value else value
 
 
-def publish(session: Session, workspace_id: UUID, identity_id: str) -> tuple[WorkspacePublication, bool]:
+def publish(session: Session, workspace_id: UUID, user_id: UUID) -> tuple[WorkspacePublication, bool]:
     try:
-        workspace = get_owned_workspace(session, workspace_id, identity_id, for_update=True)
+        workspace = get_owned_workspace(session, workspace_id, user_id, for_update=True)
         if workspace.state == 'published':
             records = session.scalars(select(WorkspacePublicationRecord).where(
                 WorkspacePublicationRecord.workspace_id == workspace_id).order_by(WorkspacePublicationRecord.entity_key)).all()
@@ -27,7 +27,7 @@ def publish(session: Session, workspace_id: UUID, identity_id: str) -> tuple[Wor
             return WorkspacePublication(workspace_id=workspace_id, revision=records[0].revision_no,
                 records=[PublicationRecord(entity_key=r.entity_key, entity_type=r.entity_type, id=r.work_id) for r in records]), False
 
-        result, content = validation.validate_snapshot(session, workspace_id, identity_id)
+        result, content = validation.validate_snapshot(session, workspace_id, user_id)
         if not result.valid:
             raise HTTPException(422, detail=result.model_dump(mode='json'))
         if (len(result.profiles) != 1 or result.profiles[0].entity_key != '$'

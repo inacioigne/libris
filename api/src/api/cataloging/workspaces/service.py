@@ -9,7 +9,7 @@ from api.cataloging.workspaces.permissions import get_owned_workspace, workspace
 from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreate, WorkspaceList, WorkspaceSummary
 
 
-def create(session: Session, data: WorkspaceCreate, identity_id: str) -> UUID:
+def create(session: Session, data: WorkspaceCreate, user_id: UUID) -> UUID:
     binding = data.profiles[0]
     profile = session.get(CatalogingProfile, binding.profile_id)
     version = session.get(CatalogingProfileVersion, (binding.profile_id, binding.profile_version))
@@ -18,16 +18,16 @@ def create(session: Session, data: WorkspaceCreate, identity_id: str) -> UUID:
     if profile.entity_type != 'work':
         raise HTTPException(status_code=422, detail='O perfil da entidade raiz deve ser do tipo work')
     workspace_id = uuid4()
-    session.add(Workspace(id=workspace_id, owner_id=identity_id, current_revision=1))
-    session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=1, content=data.content, author_id=identity_id))
+    session.add(Workspace(id=workspace_id, owner_id=user_id, current_revision=1))
+    session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=1, content=data.content, author_id=user_id))
     session.add(WorkspaceRevisionProfile(workspace_id=workspace_id, revision_no=1, entity_key=binding.entity_key,
                                         profile_id=binding.profile_id, profile_version=binding.profile_version))
     session.commit()
     return workspace_id
 
 
-def list_workspaces(session: Session, identity_id: str, limit: int, offset: int) -> WorkspaceList:
-    owner = workspace_owner_filter(identity_id)
+def list_workspaces(session: Session, user_id: UUID, limit: int, offset: int) -> WorkspaceList:
+    owner = workspace_owner_filter(user_id)
     total = session.scalar(select(func.count()).select_from(Workspace).where(owner))
     rows = session.execute(
         select(Workspace.id, Workspace.state, Workspace.current_revision, Workspace.created_at, Workspace.updated_at)
@@ -37,8 +37,8 @@ def list_workspaces(session: Session, identity_id: str, limit: int, offset: int)
         created_at=row.created_at, updated_at=row.updated_at) for row in rows], total=total, limit=limit, offset=offset)
 
 
-def delete(session: Session, workspace_id: UUID, identity_id: str) -> None:
-    workspace = get_owned_workspace(session, workspace_id, identity_id, for_update=True)
+def delete(session: Session, workspace_id: UUID, user_id: UUID) -> None:
+    workspace = get_owned_workspace(session, workspace_id, user_id, for_update=True)
     if workspace.state != "open":
         raise HTTPException(status_code=409, detail="Workspace publicado não pode ser excluído")
     session.execute(sql_delete(WorkspaceRevisionProfile).where(WorkspaceRevisionProfile.workspace_id == workspace_id))
@@ -47,10 +47,10 @@ def delete(session: Session, workspace_id: UUID, identity_id: str) -> None:
     session.commit()
 
 
-def get(session: Session, workspace_id: UUID, identity_id: str) -> WorkspaceContent:
+def get(session: Session, workspace_id: UUID, user_id: UUID) -> WorkspaceContent:
     row = session.execute(select(Workspace, WorkspaceRevision).join(
         WorkspaceRevision, (WorkspaceRevision.workspace_id == Workspace.id) &
-        (WorkspaceRevision.revision_no == Workspace.current_revision)).where(Workspace.id == workspace_id, workspace_owner_filter(identity_id))).first()
+        (WorkspaceRevision.revision_no == Workspace.current_revision)).where(Workspace.id == workspace_id, workspace_owner_filter(user_id))).first()
     if row is None:
         raise workspace_not_found()
     workspace, revision = row
@@ -60,10 +60,10 @@ def get(session: Session, workspace_id: UUID, identity_id: str) -> WorkspaceCont
         profiles=[{"entity_key": p.entity_key, "profile_id": p.profile_id, "profile_version": p.profile_version} for p in profiles])
 
 
-def update(session: Session, workspace_id: UUID, content: dict[str, Any], if_match: str | None, identity_id: str) -> int:
+def update(session: Session, workspace_id: UUID, content: dict[str, Any], if_match: str | None, user_id: UUID) -> int:
     if if_match is None:
         raise HTTPException(status_code=428, detail="If-Match é obrigatório")
-    workspace = get_owned_workspace(session, workspace_id, identity_id, for_update=True)
+    workspace = get_owned_workspace(session, workspace_id, user_id, for_update=True)
     if if_match != f'"{workspace.current_revision}"':
         raise HTTPException(status_code=412, detail="Revisão desatualizada")
     if workspace.state != "open":
@@ -71,7 +71,7 @@ def update(session: Session, workspace_id: UUID, content: dict[str, Any], if_mat
     profiles = session.scalars(select(WorkspaceRevisionProfile).where(
         WorkspaceRevisionProfile.workspace_id == workspace_id, WorkspaceRevisionProfile.revision_no == workspace.current_revision)).all()
     workspace.current_revision += 1
-    session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=workspace.current_revision, content=content, author_id=identity_id))
+    session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=workspace.current_revision, content=content, author_id=user_id))
     for profile in profiles:
         session.add(WorkspaceRevisionProfile(workspace_id=workspace_id, revision_no=workspace.current_revision,
             entity_key=profile.entity_key, profile_id=profile.profile_id, profile_version=profile.profile_version))

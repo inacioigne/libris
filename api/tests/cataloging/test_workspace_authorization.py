@@ -156,7 +156,7 @@ class WorkspaceAuthorizationTest(unittest.TestCase):
             response = self.client.post(ROOT, json=PAYLOAD)
             self.assertEqual((response.status_code, response.json()), (403, {"detail": "Acesso negado"}))
             self.assertEqual((user.status, user.display_name), (status, original))
-            self.assertIsNone(self.session.scalar(select(Workspace.id).filter_by(owner_id=A.id)))
+            self.assertIsNone(self.session.scalar(select(Workspace.id).filter_by(owner_id=user.id)))
 
     def test_creation_and_get_are_bound_to_authenticated_identity(self):
         for field in ('owner_id', 'author_id'):
@@ -164,8 +164,9 @@ class WorkspaceAuthorizationTest(unittest.TestCase):
         self.assertEqual(self.client.get(ROOT).json()['total'], 0)
         workspace_id, path = self.create_workspace()
         owner, _, _, _, revisions, _ = self.snapshot(workspace_id)
-        self.assertEqual(owner, A.id)
-        self.assertEqual(revisions, [(1, A.id, CONTENT)])
+        uid = UUID(self.client.get("/users/me").json()["id"])
+        self.assertEqual(owner, uid)
+        self.assertEqual(revisions, [(1, uid, CONTENT)])
         response = self.client.get(path)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers['etag'], '"1"')
@@ -174,6 +175,17 @@ class WorkspaceAuthorizationTest(unittest.TestCase):
         self.as_identity(B)
         self.assert_hidden(self.client.get(path, params={'owner_id': A.id}, headers={'X-User-ID': A.id}))
         self.assert_hidden(self.client.get(f'{ROOT}/{uuid4()}'))
+
+    def test_linked_identity_and_profile_changes_preserve_ownership(self):
+        _, path = self.create_workspace()
+        uid = UUID(self.client.get("/users/me").json()["id"])
+        self.session.add(UserIdentity(user_id=uid, issuer=B.issuer, subject=B.subject))
+        self.session.commit()
+        for identity in (A, B):
+            self.as_identity(replace(identity, email="shared@example.test", username="novo", display_name="Novo"))
+            self.assertEqual(self.client.get(path).status_code, 200)
+        self.as_identity(replace(B, subject="outro", email="shared@example.test"))
+        self.assert_hidden(self.client.get(path))
 
     def test_list_isolates_items_total_and_pages(self):
         a_ids = {str(self.create_workspace()[0]) for _ in range(2)}
@@ -208,8 +220,9 @@ class WorkspaceAuthorizationTest(unittest.TestCase):
         response = self.client.put(path, json=content, headers={'If-Match': '"1"'})
         self.assertEqual((response.status_code, response.headers['etag']), (204, '"2"'))
         owner, state, revision, _, revisions, profiles = self.snapshot(workspace_id)
-        self.assertEqual((owner, state, revision), (A.id, 'open', 2))
-        self.assertEqual(revisions, [(1, A.id, CONTENT), (2, A.id, content)])
+        uid = before[0]
+        self.assertEqual((owner, state, revision), (uid, 'open', 2))
+        self.assertEqual(revisions, [(1, uid, CONTENT), (2, uid, content)])
         self.assertEqual(profiles, [(1, '$', BINDING['profile_id'], '1.0.0'),
                                     (2, '$', BINDING['profile_id'], '1.0.0')])
 
@@ -274,10 +287,13 @@ class WorkspaceAuthorizationTest(unittest.TestCase):
         other = Identity('https://other.example.org/realms/libris', A.subject)
         self.assertRegex(A.id, r'^oidc:[0-9a-f]{64}$')
         self.assertNotEqual(A.id, other.id)
-        self.assertEqual(self.snapshot(workspace_id)[0], A.id)
-        self.assertEqual(service.get(self.session, workspace_id, A.id).id, workspace_id)
+        uid = UUID(self.client.get("/users/me").json()["id"])
+        self.as_identity(other)
+        other_uid = UUID(self.client.get("/users/me").json()["id"])
+        self.assertEqual(self.snapshot(workspace_id)[0], uid)
+        self.assertEqual(service.get(self.session, workspace_id, uid).id, workspace_id)
         with self.assertRaises(HTTPException) as error:
-            service.get(self.session, workspace_id, other.id)
+            service.get(self.session, workspace_id, other_uid)
         self.assertEqual((error.exception.status_code, error.exception.detail), (404, NOT_FOUND['detail']))
 
 @unittest.skipUnless(os.getenv('LIBRIS_TEST_DATABASE') == '1', 'requer PostgreSQL de teste migrado')

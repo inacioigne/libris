@@ -24,8 +24,7 @@ Apenas o proprietário pode consultar, editar, excluir, validar ou publicar
 um workspace. A listagem e seu total incluem somente workspaces da identidade
 autenticada. Um workspace inexistente ou de outro usuário retorna a mesma
 resposta `404`, com `{"detail":"Workspace não encontrado"}`, sem ETag nem
-informações do recurso. A API usa o identificador opaco da identidade OIDC
-autenticada para propriedade e autoria, não dados enviados pelo cliente.
+informações do recurso. A API usa o UUID interno do usuário autenticado para propriedade e autoria, não dados enviados pelo cliente.
 
 ## Criar um workspace bibliográfico
 
@@ -128,14 +127,13 @@ Para iniciar a API fora do Compose, disponibilize um PostgreSQL e configure
 Os modelos SQLAlchemy em `src/api/cataloging/workspaces/models.py` e
 `src/api/cataloging/profiles/models.py` descrevem as tabelas PostgreSQL
 para perfis versionados, workspaces, revisões e seus vínculos. `owner_id` e
-`author_id` são identificadores opacos; `entity_key` identifica uma entidade no conteúdo da revisão.
+`author_id` são UUIDs internos; `entity_key` identifica uma entidade no conteúdo da revisão.
 A revisão atual e sua revisão correspondente devem ser gravadas na mesma
 transação. A proteção de imutabilidade das versões atua nas alterações feitas
 pelo ORM; SQL direto e operações em lote exigem proteção adicional no banco.
 
 O Alembic cria o esquema inicial ou renomeia as tabelas legadas existentes,
-preservando seus dados. Registros históricos mantêm `anonymous`. A filtragem
-de listagem usa a identidade autenticada como proprietária.
+preservando seus dados. A listagem filtra pelo UUID do proprietário.
 
 As tabelas usam os nomes `workspaces`, `workspace_revisions` e
 `workspace_revision_profiles`; as revisões e seus vínculos usam a coluna física `workspace_id`. A antiga
@@ -152,7 +150,48 @@ contas. O banco impede excluir um usuário enquanto houver identidades vinculada
 O Keycloak continua responsável por autenticação, credenciais e emissão de
 tokens. A API valida o **access token** antes de extrair a identidade; o
 provisionamento não consulta o Keycloak, não armazena tokens e não concede
-permissões. O hash OIDC de autoria e propriedade dos workspaces não muda.
+permissões.
+
+### Migração 0008 → 0009: propriedade e autoria
+
+`Identity.id` é o hash legado do par exato emissor/sujeito; `User.id` é o UUID
+permanente retornado por `GET /users/me`. Duas identidades vinculadas à mesma
+conta ativa acessam os mesmos workspaces. Coincidências de nome, usuário ou
+e-mail não concedem acesso. As FKs indexadas usam `ON DELETE RESTRICT`.
+
+```mermaid
+erDiagram
+    USERS ||--o{ USER_IDENTITIES : autentica
+    USERS ||--o{ WORKSPACES : possui
+    USERS ||--o{ WORKSPACE_REVISIONS : escreve
+    WORKSPACES ||--|{ WORKSPACE_REVISIONS : possui
+```
+
+Na revisão 0008, confirme o destino local e execute, na pasta da API:
+
+```sh
+uv run alembic current
+uv run python migrations/versions/0009_workspace_user_references.py
+```
+
+O diagnóstico somente leitura conta hashes distintos na união de proprietários e
+autores. Se houver pendências, mantenha a API anterior: cada titular deve acessar
+`GET /users/me` com o token da identidade original. Repita o diagnóstico.
+Valores anônimos, inválidos ou ambíguos exigem investigação com evidência da
+origem; não atribua usuários por aproximação nem ignore a falha com stamp.
+
+Suspenda as escritas, faça backup com `pg_dump -Fc` fora do Git e confira-o
+com `pg_restore --list`. Execute `uv run alembic upgrade head`, confira
+`current`, as contagens e `uv run alembic check` antes de iniciar a nova API.
+A migration recalcula SHA-256 sobre o JSON compacto UTF-8 sem normalização,
+valida novamente sob bloqueio transacional e preenche os UUIDs em lote.
+As colunas opcionais `legacy_owner_id` e `legacy_author_id` preservam os hashes
+originais, não integram o contrato HTTP e não autorizam operações.
+
+Teste o downgrade somente em banco descartável: registros históricos exigem
+que o hash ainda corresponda à conta; novos registros exigem exatamente uma
+identidade externa compatível. Uma associação impossível interrompe toda a
+transação. A remoção das colunas históricas exige outra migration.
 
 ### Provisionamento Just-in-Time (JIT)
 
@@ -295,9 +334,7 @@ completo pode ser consultado pelo ID retornado.
 O emissor exato é `http://localhost:8080/realms/libris`; dentro do Compose a
 API consulta as chaves em `http://keycloak:8080/realms/libris/protocol/openid-connect/certs`.
 Fora do Compose, configure `OIDC_ISSUER`, `OIDC_JWKS_URL` e `OIDC_AUDIENCE`
-conforme necessário. A identidade gravada é um hash estável do par emissor e
-sujeito. Registros históricos anônimos permanecem intactos e não são acessíveis
-por estas rotas a identidades OIDC.
+conforme necessário. Os serviços de catalogação recebem somente o UUID interno resolvido pela API.
 
 ## Listar perfis de catalogação
 

@@ -6,17 +6,21 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Integer, String, func, text
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from api.database import Base
+from api.users.models import User
 
 
 class Workspace(Base):
     __tablename__ = "workspaces"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    # Identificador opaco derivado do emissor e do sujeito OIDC.
-    owner_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    owner_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", name="fk_workspaces_owner_id_users", ondelete="RESTRICT"), index=True,
+    )
+    owner: Mapped[User] = relationship(foreign_keys=[owner_id])
+    legacy_owner_id: Mapped[str | None] = mapped_column(String)
     state: Mapped[str] = mapped_column(String, nullable=False, server_default=text("'open'"))
     current_revision: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
@@ -37,7 +41,11 @@ class WorkspaceRevision(Base):
     workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id"), primary_key=True)
     revision_no: Mapped[int] = mapped_column(Integer, primary_key=True)
     content: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
-    author_id: Mapped[str] = mapped_column(String, nullable=False)
+    author_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", name="fk_workspace_revisions_author_id_users", ondelete="RESTRICT"), index=True,
+    )
+    author: Mapped[User] = relationship(foreign_keys=[author_id])
+    legacy_author_id: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     __table_args__ = (CheckConstraint("revision_no > 0", name="ck_workspace_revision_no"),)
 

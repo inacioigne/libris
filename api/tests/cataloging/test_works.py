@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from api.database import engine, get_session
 from api.main import app
+from api.users.models import User
 from api.cataloging.works.models import Work, Authority, WorkContribution, Instance, InstanceIdentifier
 from api.cataloging.workspaces.models import Workspace, WorkspaceRevision
 
@@ -44,9 +45,12 @@ class WorkSearchIntegrationTest(unittest.TestCase):
         self.session.add_all(self.instances)
         self.session.flush()
         self.session.add_all([InstanceIdentifier(id=uuid4(), instance_id=self.instances[0].id, scheme='isbn', value='978-85-359-1484-9'), InstanceIdentifier(id=uuid4(), instance_id=self.instances[0].id, scheme='ISBN', value='9788535914849'), InstanceIdentifier(id=uuid4(), instance_id=self.instances[1].id, scheme='isbn', value='9788535914849'), InstanceIdentifier(id=uuid4(), instance_id=self.instances[2].id, scheme='isbn', value='0306406152')])
+        user = User(display_name="Teste")
+        self.session.add(user)
+        self.session.flush()
         workspace_id = uuid4()
-        self.session.add(Workspace(id=workspace_id, owner_id='test', current_revision=1))
-        self.session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=1, content={'title': 'Dom Casmurro', 'isbn': '9788535914849'}, author_id='test'))
+        self.session.add(Workspace(id=workspace_id, owner_id=user.id, current_revision=1))
+        self.session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=1, content={'title': 'Dom Casmurro', 'isbn': '9788535914849'}, author_id=user.id))
         self.session.flush()
 
     def test_text_and_pagination(self):

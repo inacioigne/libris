@@ -5,9 +5,11 @@ from datetime import datetime, timedelta, timezone
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
-from api.auth import get_jwks_client, Identity
+from api.auth import get_jwks_client, authenticated_identity
 from jwt.exceptions import PyJWKClientConnectionError
-from uuid import UUID
+from uuid import UUID, uuid4
+from fastapi import Depends
+from api.users.models import User
 
 from fastapi.testclient import TestClient
 
@@ -26,7 +28,8 @@ def payload(content):
 class CreateWorkspaceTest(unittest.TestCase):
     def setUp(self) -> None:
         self.session = Mock()
-        app.dependency_overrides[get_current_user] = lambda: None
+        self.user = User(id=uuid4(), display_name="Teste")
+        app.dependency_overrides[get_current_user] = lambda identity=Depends(authenticated_identity): self.user
         from types import SimpleNamespace
         self.session.get.side_effect = lambda model, key: SimpleNamespace(entity_type="work")
         app.dependency_overrides[get_session] = lambda: self.session
@@ -91,7 +94,7 @@ class CreateWorkspaceTest(unittest.TestCase):
         self.assertEqual(workspace.id, workspace_id)
         self.assertEqual(revision.workspace_id, workspace_id)
         self.assertEqual(revision.content, data)
-        expected = Identity("http://localhost:8080/realms/libris", "user-123").id
+        expected = self.user.id
         self.assertEqual(workspace.owner_id, expected)
         self.assertEqual(revision.author_id, expected)
         self.session.commit.assert_called_once()
@@ -128,12 +131,12 @@ class CreateWorkspaceTest(unittest.TestCase):
     def test_update_uses_authenticated_author(self) -> None:
         from uuid import uuid4
         workspace_id = uuid4()
-        self.session.scalar.return_value = Workspace(id=workspace_id, owner_id="old", state="open", current_revision=1)
+        self.session.scalar.return_value = Workspace(id=workspace_id, owner_id=self.user.id, state="open", current_revision=1)
         self.session.scalars.return_value.all.return_value = []
         response = self.client.put(f"/bibliographic/workspaces/{workspace_id}", json={}, headers={"If-Match": '"1"'})
         self.assertEqual(response.status_code, 204)
         self.assertEqual(self.session.add.call_args.args[0].author_id,
-                         Identity("http://localhost:8080/realms/libris", "user-123").id)
+                         self.user.id)
         self.session.reset_mock()
         response = self.client.put(f"/bibliographic/workspaces/{workspace_id}", json={},
                                    headers={"If-Match": '"1"', "Authorization": ""})
@@ -145,25 +148,26 @@ class WorkspaceServiceTest(unittest.TestCase):
     def setUp(self) -> None:
         from uuid import uuid4
         self.id = uuid4()
+        self.user_id = uuid4()
         self.session = Mock()
-        self.workspace = Workspace(id=self.id, owner_id="oidc:test", state="open", current_revision=1)
+        self.workspace = Workspace(id=self.id, owner_id=self.user_id, state="open", current_revision=1)
         self.session.scalar.return_value = self.workspace
         self.session.scalars.return_value.all.return_value = []
 
     def test_update_creates_new_revision(self) -> None:
         from api.cataloging.workspaces import service
-        revision = service.update(self.session, self.id, {"title": "Novo"}, '"1"', "oidc:test")
+        revision = service.update(self.session, self.id, {"title": "Novo"}, '"1"', self.user_id)
         self.assertEqual(revision, 2)
         saved = self.session.add.call_args.args[0]
         self.assertEqual((saved.revision_no, saved.content), (2, {"title": "Novo"}))
-        self.assertEqual(saved.author_id, "oidc:test")
+        self.assertEqual(saved.author_id, self.user_id)
         self.session.commit.assert_called_once()
 
     def test_stale_update_is_rejected(self) -> None:
         from fastapi import HTTPException
         from api.cataloging.workspaces import service
         with self.assertRaises(HTTPException) as error:
-            service.update(self.session, self.id, {}, '"2"', "oidc:test")
+            service.update(self.session, self.id, {}, '"2"', self.user_id)
         self.assertEqual(error.exception.status_code, 412)
         self.session.commit.assert_not_called()
 
@@ -171,7 +175,7 @@ class WorkspaceServiceTest(unittest.TestCase):
         from fastapi import HTTPException
         from api.cataloging.workspaces import service
         with self.assertRaises(HTTPException) as error:
-            service.update(self.session, self.id, {}, None, "oidc:test")
+            service.update(self.session, self.id, {}, None, self.user_id)
         self.assertEqual(error.exception.status_code, 428)
         self.session.scalar.assert_not_called()
 
@@ -182,14 +186,14 @@ class WorkspaceServiceTest(unittest.TestCase):
             self.workspace.state = 'published'
             self.session.scalar.return_value = workspace
             with self.assertRaises(HTTPException) as error:
-                service.delete(self.session, self.id, 'owner')
+                service.delete(self.session, self.id, self.user_id)
             self.assertEqual(error.exception.status_code, status)
         self.session.execute.assert_not_called()
         self.session.commit.assert_not_called()
 
     def test_delete_removes_children_and_workspace(self):
         from api.cataloging.workspaces import service
-        service.delete(self.session, self.id, 'owner')
+        service.delete(self.session, self.id, self.user_id)
         self.assertEqual(self.session.execute.call_count, 2)
         self.session.delete.assert_called_once_with(self.workspace)
         self.session.commit.assert_called_once()
@@ -225,6 +229,7 @@ class WorkspaceListIntegrationTest(unittest.TestCase):
 
     def setUp(self):
         CreateWorkspaceTest.setUp(self)
+        del app.dependency_overrides[get_current_user]
         from api.database import engine
         from api.cataloging.profiles.import_profile import import_profile
         from pathlib import Path

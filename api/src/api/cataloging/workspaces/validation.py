@@ -1,5 +1,6 @@
 """Validação de conteúdo persistido segundo perfis de catalogação."""
 from typing import Any
+from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -41,7 +42,7 @@ def _fields(fields: list[dict], content: dict, path: str, issues: list[Validatio
                 issues.append(ValidationIssue(code='type', message='Esperado um texto.', field=item_path))
 
 
-def validate_snapshot(session: Session, workspace_id, identity_id: str) -> tuple[WorkspaceValidation, dict]:
+def validate_snapshot(session: Session, workspace_id: UUID, user_id: UUID) -> tuple[WorkspaceValidation, dict]:
     # Uma única consulta fixa a revisão, o conteúdo e todos os vínculos no mesmo snapshot.
     rows = session.execute(
         select(WorkspaceRevision.revision_no, WorkspaceRevision.content,
@@ -54,7 +55,7 @@ def validate_snapshot(session: Session, workspace_id, identity_id: str) -> tuple
                    (WorkspaceRevisionProfile.revision_no == WorkspaceRevision.revision_no))
         .outerjoin(CatalogingProfileVersion, (CatalogingProfileVersion.profile_id == WorkspaceRevisionProfile.profile_id) &
                    (CatalogingProfileVersion.version == WorkspaceRevisionProfile.profile_version))
-        .where(Workspace.id == workspace_id, workspace_owner_filter(identity_id)).order_by(WorkspaceRevisionProfile.entity_key)
+        .where(Workspace.id == workspace_id, workspace_owner_filter(user_id)).order_by(WorkspaceRevisionProfile.entity_key)
     ).all()
     if not rows or rows[0].revision_no is None:
         raise workspace_not_found()
@@ -82,5 +83,5 @@ def validate_snapshot(session: Session, workspace_id, identity_id: str) -> tuple
                                profiles=profiles, valid=not issues, errors=issues, warnings=[]), rows[0].content
 
 
-def validate(session: Session, workspace_id, identity_id: str) -> WorkspaceValidation:
-    return validate_snapshot(session, workspace_id, identity_id)[0]
+def validate(session: Session, workspace_id: UUID, user_id: UUID) -> WorkspaceValidation:
+    return validate_snapshot(session, workspace_id, user_id)[0]

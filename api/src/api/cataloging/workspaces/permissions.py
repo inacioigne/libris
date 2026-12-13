@@ -9,8 +9,8 @@ from sqlalchemy.sql import ColumnElement
 from api.cataloging.workspaces.models import Workspace
 
 
-def workspace_owner_filter(identity_id: str) -> ColumnElement[bool]:
-    return Workspace.owner_id == identity_id
+def workspace_owner_filter(user_id: UUID) -> ColumnElement[bool]:
+    return Workspace.owner_id == user_id
 
 
 def workspace_not_found() -> HTTPException:
@@ -20,11 +20,11 @@ def workspace_not_found() -> HTTPException:
 def get_owned_workspace(
     session: Session,
     workspace_id: UUID,
-    identity_id: str,
+    user_id: UUID,
     *,
     for_update: bool = False,
 ) -> Workspace:
-    query = select(Workspace).where(Workspace.id == workspace_id, workspace_owner_filter(identity_id))
+    query = select(Workspace).where(Workspace.id == workspace_id, workspace_owner_filter(user_id))
     if for_update:
         query = query.with_for_update()
     workspace = session.scalar(query)

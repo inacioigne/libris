@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
-from sqlalchemy import DateTime, ForeignKey, String, Integer, Uuid, func
+from sqlalchemy import DateTime, ForeignKey, Index, String, Integer, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.dialects.postgresql import JSONB
 from api.database import Base
@@ -12,6 +12,7 @@ class Work(Base):
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     preferred_title: Mapped[str] = mapped_column(String, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    __table_args__ = (Index("ix_works_created_at_id", created_at.desc(), id.desc()),)
 
 
 class Authority(Base):
