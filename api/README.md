@@ -149,9 +149,76 @@ A tabela `user_identities` vincula a um usuário o par OIDC `issuer` e `subject`
 exatamente como fornecido. O par é único; o e-mail não é usado para associar
 contas. O banco impede excluir um usuário enquanto houver identidades vinculadas.
 
-O Keycloak continua responsável pela autenticação e pelas credenciais.
-Nesta etapa não há provisionamento automático, sincronização ou alteração nas
-referências de autoria e propriedade dos workspaces.
+O Keycloak continua responsável por autenticação, credenciais e emissão de
+tokens. A API valida o **access token** antes de extrair a identidade; o
+provisionamento não consulta o Keycloak, não armazena tokens e não concede
+permissões. O hash OIDC de autoria e propriedade dos workspaces não muda.
+
+### Provisionamento Just-in-Time (JIT)
+
+O serviço `resolve_or_provision_user` recebe uma identidade já autenticada.
+No primeiro uso, cria o usuário interno e o vínculo externo na mesma
+transação. Nos usos seguintes, resolve o mesmo UUID pelo par exato
+`(issuer, subject)`, sem associar usuários por e-mail ou username. O serviço
+já pode ser chamado diretamente, mas **ainda não está ativo nas rotas HTTP**.
+A integração com `get_current_user` e a decisão de negar acesso a usuários
+inativos ou bloqueados ficam para a etapa 4.
+
+| Claim do access token | Destino | Obrigatório |
+| --- | --- | --- |
+| `iss` | `Identity.issuer` | Sim |
+| `sub` | `Identity.subject` | Sim |
+| `preferred_username` | `Identity.username` | Não |
+| `name` | `Identity.display_name` | Não |
+| `given_name`, `family_name` | Nome composto se `name` não for válido | Não |
+| `email` | `Identity.email` | Não |
+| `picture` | `Identity.picture_url` | Não |
+
+A autenticação também exige `exp`, `aud` e `typ=Bearer`. Na criação, o nome
+segue a ordem: nome completo, composição de nome e sobrenome disponíveis,
+username, então “Usuário Libris”. Nunca usa e-mail, hash ou subject como nome.
+Nomes e usernames são limitados a 255 caracteres; e-mails inválidos ou com
+mais de 320 caracteres são descartados. A imagem deve ser uma URL HTTP(S)
+absoluta com host e não é baixada.
+
+Para usuários ativos, apenas valores válidos e diferentes são sincronizados.
+Username e nome genérico servem de fallback na criação, não substituem o nome
+de exibição existente. Com múltiplos vínculos, o serviço só completa atributos
+compartilhados ausentes; o username pode mudar apenas no vínculo autenticado.
+O serviço não altera status nem datas de criação ou de login. Usuários
+`inactive` e `blocked` são retornados sem sincronização. `last_synced_at` é
+o instante da última sincronização que efetivamente persistiu dados, incluindo
+a criação inicial; resoluções sem mudanças não emitem UPDATE.
+
+A consulta recupera o vínculo e o usuário juntos. Bloqueios de linha serializam
+sincronizações do mesmo usuário. Na criação, um SAVEPOINT contém as duas
+inserções. Se o PostgreSQL indicar violação de
+`uq_user_identities_issuer_subject`, apenas o SAVEPOINT é revertido. Sob
+`READ COMMITTED`, a nova consulta recupera o usuário vencedor sem deixar
+órfãos. Outros erros de integridade são propagados. Se o vencedor não estiver
+visível, o serviço lança `ProvisioningConflictError`; o chamador pode
+repetir em uma nova transação.
+
+O chamador controla a transação externa. O serviço faz flush, não commit;
+rollback do chamador desfaz todo o provisionamento. Exemplo, recebendo uma
+identidade já validada pela API:
+
+```python
+from uuid import UUID
+
+from api.auth import Identity
+from api.database import SessionLocal
+from api.users.service import resolve_or_provision_user
+
+
+def resolve_user_id(authenticated: Identity) -> UUID:
+    with SessionLocal.begin() as session:
+        return resolve_or_provision_user(session, authenticated).id
+```
+
+`get_session` fecha a sessão sem fazer commit automático. Na etapa 4,
+`get_current_user` precisará definir explicitamente uma fronteira transacional
+que persista o provisionamento inclusive em endpoints GET.
 
 Para criar as tabelas no PostgreSQL de desenvolvimento, execute na pasta
 `api`, com as variáveis `POSTGRES_*` do banco local:
@@ -174,6 +241,16 @@ aceita o callback local `http://localhost:3000/api/auth/callback/keycloak` e o
 retorno pós-logout `http://localhost:3000/`. Em um realm já existente, cadastre
 a raiz de `APP_ORIGIN` em **Valid post logout redirect URIs** no cliente web.
 O mapper inclui `libris-api` como audiência no token de acesso, não no ID token.
+Para os claims cadastrais do JIT, verifique no realm efetivo os mappers dos
+client scopes padrão `profile` (username e nomes) e `email`. O frontend
+solicita `openid profile`; se `email` estiver configurado como escopo opcional,
+o access token pode não recebê-lo. O JSON versionado não configura um mapper
+específico para `picture` nem fornece esse atributo: para sincronizar imagens,
+verifique se o mapper do escopo `profile` já o emite no **access token** e
+configure o atributo de origem ou acrescente um mapper se necessário.
+Esses claims são opcionais e nenhum ajuste no realm é necessário para criar
+o vínculo básico.
+
 Em um realm já existente, configure o cliente pela administração do Keycloak
 usando `../keycloak/libris-realm.json` como referência, sem recriar o realm.
 Para que o frontend receba as roles do realm, adicione ao cliente `libris-web`
@@ -255,6 +332,10 @@ uv run python -m unittest discover -s tests -v
 
 Para executar somente os testes de autorização, mantenha as mesmas variáveis
 e use `uv run python -m unittest discover -s tests -p test_workspace_authorization.py -v`.
+Para testar somente o provisionamento use
+`uv run python -m unittest discover -s tests -p test_user_provisioning.py -v`
+com as mesmas variáveis. Os testes usam sessões independentes para disputar
+a mesma identidade no PostgreSQL e verificam o commit em uma nova sessão.
 Os testes não precisam de um Keycloak ativo. Sem `LIBRIS_TEST_DATABASE=1`, os
 cenários de integração com PostgreSQL são ignorados.
 
