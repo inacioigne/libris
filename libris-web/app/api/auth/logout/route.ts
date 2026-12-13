@@ -1,19 +1,21 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { loginCookieName, oidcSettings } from "../oidc";
-import { sessionCookieName } from "../session";
+import { revokeSession, sessionCookieName, sessionCookieOptions } from "../session";
 
 const responseHeaders = {
   "Cache-Control": "no-store",
   "Referrer-Policy": "no-referrer",
 };
 
-export function POST(request: NextRequest) {
+export async function POST(request: NextRequest) {
   const { issuer, redirectUri, clientId, loginCookie } = oidcSettings();
   if (request.headers.get("origin") !== redirectUri.origin) {
     return new NextResponse(null, { status: 403, headers: responseHeaders });
   }
 
   const home = new URL("/", redirectUri);
+  // Revoke locally before redirecting; a Keycloak outage must not preserve a valid local session.
+  await revokeSession(request.cookies.get(sessionCookieName)?.value);
   let target = home;
   if (request.cookies.has(sessionCookieName)) {
     target = new URL(
@@ -25,7 +27,7 @@ export function POST(request: NextRequest) {
   }
 
   const response = NextResponse.redirect(target, { status: 303, headers: responseHeaders });
-  response.cookies.set(sessionCookieName, "", { ...loginCookie, path: "/", maxAge: 0 });
+  response.cookies.set(sessionCookieName, "", sessionCookieOptions(0));
   response.cookies.set(loginCookieName, "", { ...loginCookie, maxAge: 0 });
   return response;
 }

@@ -1,4 +1,3 @@
-import { EncryptJWT } from "jose";
 import { type NextRequest, NextResponse } from "next/server";
 import {
   allowInsecureRequests,
@@ -8,7 +7,7 @@ import {
   enableNonRepudiationChecks,
 } from "openid-client";
 import { loginCookieName, loginReturnUrl, oidcSettings } from "../../oidc";
-import { sessionCookieName, sessionKey } from "../../session";
+import { createSession, sessionCookieName, sessionCookieOptions } from "../../session";
 
 const responseHeaders = {
   "Cache-Control": "no-store",
@@ -72,8 +71,7 @@ export async function GET(request: NextRequest) {
   }
 
   const clientSecret = process.env.OIDC_CLIENT_SECRET;
-  const key = sessionKey();
-  if (!clientSecret || !key) {
+  if (!clientSecret) {
     return finish(
       NextResponse.json(
         { error: "Autenticação indisponível: configuração incompleta." },
@@ -109,9 +107,8 @@ export async function GET(request: NextRequest) {
     // console.log("[claims]", claims);
 
     const now = Math.floor(Date.now() / 1000);
-    const expiresAt = Math.min(claims.exp, now + 3600);
-    const maxAge = expiresAt - now;
-    if (maxAge <= 0) {
+    const accessTokenExpiresAt = now + (tokens.expiresIn() ?? 0);
+    if (claims.exp <= now || accessTokenExpiresAt <= now) {
       throw new Error("Expired ID token");
     }
 
@@ -122,17 +119,16 @@ export async function GET(request: NextRequest) {
       )
       ?.trim()
       .slice(0, 120);
-    const session = await new EncryptJWT({
+    const { sessionId, maxAge } = await createSession({
       oidcIssuer: claims.iss,
+      sub: claims.sub,
       accessToken: tokens.access_token,
+      refreshToken: tokens.refresh_token,
+      accessTokenExpiresAt,
       displayName,
       roles: claims.roles,
       pictureUrl: typeof claims.picture === "string" ? claims.picture : null,
-    })
-      .setProtectedHeader({ alg: "dir", enc: "A256GCM" })
-      .setSubject(claims.sub)
-      .setExpirationTime(expiresAt)
-      .encrypt(key);
+    });
 
     const response = NextResponse.redirect(
       loginReturnUrl(login.returnTo, redirectUri),
@@ -141,11 +137,7 @@ export async function GET(request: NextRequest) {
         headers: responseHeaders,
       },
     );
-    response.cookies.set(sessionCookieName, session, {
-      ...loginCookie,
-      path: "/",
-      maxAge,
-    });
+    response.cookies.set(sessionCookieName, sessionId, sessionCookieOptions(maxAge));
     return finish(response);
   } catch {
     return finish(

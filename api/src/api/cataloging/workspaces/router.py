@@ -30,17 +30,21 @@ def create_workspace(data: WorkspaceCreate, response: Response, session: Session
 
 @router.get("", response_model=WorkspaceList)
 def list_workspaces(
+    response: Response,
     limit: int = Query(default=20, ge=1, le=100), 
     offset: int = Query(default=0, ge=0),
     session: Session = Depends(get_session), 
     current_user: User = Depends(get_current_user)) -> WorkspaceList:
-    return service.list_workspaces(session, current_user.id, limit, offset)
+    result = service.list_workspaces(session, current_user.id, limit, offset)
+    response.headers["Cache-Control"] = "private, no-store"
+    return result
 
 @router.get("/{workspace_id}", response_model=WorkspaceContent, responses={404: NOT_FOUND})
 def read_workspace(workspace_id: UUID, response: Response, session: Session = Depends(get_session),
                    current_user: User = Depends(get_current_user)) -> WorkspaceContent:
     workspace = service.get(session, workspace_id, current_user.id)
     response.headers["ETag"] = f'"{workspace.revision}"'
+    response.headers["Cache-Control"] = "private, no-store"
     return workspace
 
 @router.put("/{workspace_id}", status_code=status.HTTP_204_NO_CONTENT,
@@ -78,6 +82,7 @@ def validate_workspace(workspace_id: UUID, session: Session = Depends(get_sessio
 def publish_workspace(workspace_id: UUID, response: Response, session: Session = Depends(get_session),
                       current_user: User = Depends(get_current_user)) -> WorkspacePublication:
     result, created = publication.publish(session, workspace_id, current_user.id)
+    response.headers["Cache-Control"] = "private, no-store"
     if not created:
         response.status_code = status.HTTP_200_OK
     return result

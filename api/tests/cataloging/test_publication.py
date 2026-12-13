@@ -22,7 +22,16 @@ class PublicationTest(unittest.TestCase):
         self.content = {'title': {'main_title': 'Obra'}, 'language': ['http://example.org/por']}
 
     def publish(self):
-        with patch.object(publication.validation, 'validate_snapshot', return_value=(self.result, self.content)) as validate:
+        from api.cataloging.workspaces.schemas import PublicationRecord
+        from api.users.schemas import UserSummary
+        def persisted_records(*_):
+            record = next(call.args[0] for call in self.session.add.call_args_list
+                          if isinstance(call.args[0], WorkspacePublicationRecord))
+            return [PublicationRecord(entity_key=record.entity_key, entity_type=record.entity_type,
+                id=record.work_id, published_by=UserSummary(id=self.user_id, display_name="Tester", picture_url=None),
+                published_at=None)]
+        with patch.object(publication.validation, 'validate_snapshot', return_value=(self.result, self.content)) as validate, \
+             patch.object(publication, 'records_for_workspace', side_effect=persisted_records):
             result = publication.publish(self.session, self.id, self.user_id)
         validate.assert_called_once_with(self.session, self.id, self.user_id)
         return result
@@ -63,7 +72,10 @@ class PublicationTest(unittest.TestCase):
         self.workspace.state = 'published'
         self.session.scalars.return_value.all.return_value = [WorkspacePublicationRecord(
             workspace_id=self.id, revision_no=2, entity_key='$', entity_type='work', work_id=work_id)]
-        result, created = publication.publish(self.session, self.id, self.user_id)
+        from api.cataloging.workspaces.schemas import PublicationRecord
+        with patch.object(publication, 'records_for_workspace', return_value=[PublicationRecord(
+                entity_key='$', entity_type='work', id=work_id, published_by=None, published_at=None)]):
+            result, created = publication.publish(self.session, self.id, self.user_id)
         self.assertFalse(created)
         self.assertEqual(result.records[0].id, work_id)
         self.session.add.assert_not_called()

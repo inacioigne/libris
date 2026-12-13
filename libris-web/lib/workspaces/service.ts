@@ -3,6 +3,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import {
   authenticatedAccessToken,
+  revokeSession,
   sessionCookieName,
 } from "@/app/api/auth/session";
 
@@ -46,6 +47,7 @@ export async function listWorkspaces({
     });
 
     if (response.status === 401) {
+      await revokeSession(cookieStore.get(sessionCookieName)?.value);
       return { status: "unauthenticated" };
     }
     if (!response.ok) {

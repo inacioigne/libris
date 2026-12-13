@@ -23,3 +23,17 @@ class UserMe(BaseModel):
     created_at: AwareDatetime
     updated_at: AwareDatetime
     last_login_at: AwareDatetime | None
+
+
+class UserSummary(BaseModel):
+    """Dados cadastrais mínimos para atribuição em respostas administrativas."""
+
+    model_config = ConfigDict(from_attributes=True, json_schema_extra={"examples": [{
+        "id": "00000000-0000-0000-0000-000000000001",
+        "display_name": "Ana Silva",
+        "picture_url": None,
+    }]})
+
+    id: UUID
+    display_name: str
+    picture_url: str | None

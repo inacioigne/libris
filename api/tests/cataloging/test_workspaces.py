@@ -208,6 +208,12 @@ class WorkspaceContractTest(unittest.TestCase):
         self.assertEqual(operation["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
                          "#/components/schemas/WorkspaceList")
         self.assertIn("WorkspaceSummary", app.openapi()["components"]["schemas"])
+        components = app.openapi()["components"]["schemas"]
+        self.assertIn("UserSummary", components)
+        self.assertIn("UserSummary", str(components["WorkspaceSummary"]))
+        self.assertIn("UserSummary", str(components["WorkspaceContent"]))
+        self.assertIn("UserSummary", str(components["PublicationRecord"]))
+        self.assertIn("publication_records", components["WorkspaceContent"]["properties"])
         self.assertIn("security", paths["/bibliographic/workspaces/{workspace_id}"]["put"])
         operation = paths["/bibliographic/workspaces/{workspace_id}"]["delete"]
         self.assertIn("security", operation)
@@ -260,8 +266,10 @@ class WorkspaceListIntegrationTest(unittest.TestCase):
         first = self.client.get("/bibliographic/workspaces?limit=2").json()
         self.assertEqual((first["total"], first["limit"], first["offset"]), (3, 2, 0))
         self.assertEqual([item["id"] for item in first["items"]], expected[:2])
-        self.assertEqual(set(first["items"][0]), {"id", "state", "revision", "created_at", "updated_at"})
+        self.assertEqual(set(first["items"][0]), {"id", "state", "revision", "created_at", "updated_at", "created_by", "owner", "last_modified_by"})
         self.assertEqual(first["items"][0]["state"], "open")
+        self.assertEqual(first["items"][0]["created_by"]["id"], first["items"][0]["owner"]["id"])
+        self.assertEqual(first["items"][0]["last_modified_by"]["id"], first["items"][0]["owner"]["id"])
         self.assertEqual([item["id"] for item in self.client.get("/bibliographic/workspaces?limit=2&offset=2").json()["items"]], expected[2:])
         self.assertEqual(self.client.get("/bibliographic/workspaces?offset=50").json(),
                          {"items": [], "total": 3, "limit": 20, "offset": 50})
@@ -273,11 +281,79 @@ class WorkspaceListIntegrationTest(unittest.TestCase):
         updated = self.client.get("/bibliographic/workspaces").json()["items"][0]
         self.assertEqual((updated["id"], updated["revision"]), (expected[-1], 2))
 
+    def test_listing_select_count_is_constant_for_1_10_and_20_items(self):
+        from sqlalchemy import event
+        from api.cataloging.workspaces import service
+        owner_id = UUID(self.client.get("/users/me").json()["id"])
+        for _ in range(20):
+            response = self.client.post("/bibliographic/workspaces", json=payload({}))
+            self.assertEqual(response.status_code, 201)
+        counts = {}
+        for size in (1, 10, 20):
+            statements = []
+            def count_select(_conn, _cursor, statement, _parameters, _context, _many):
+                if statement.lstrip().upper().startswith("SELECT"):
+                    statements.append(statement)
+            event.listen(self.connection, "before_cursor_execute", count_select)
+            try:
+                listed = service.list_workspaces(self.session, owner_id, size, 0)
+            finally:
+                event.remove(self.connection, "before_cursor_execute", count_select)
+            self.assertEqual(len(listed.items), size)
+            counts[size] = len(statements)
+        self.assertEqual(counts, {1: 2, 10: 2, 20: 2})
+
+    def test_detail_batches_multiple_publications_and_keeps_historical_nulls(self):
+        from sqlalchemy import event
+        from api.cataloging.works.models import Work
+        from api.cataloging.workspaces.models import WorkspacePublicationRecord
+        from api.cataloging.workspaces import service
+        from api.users.models import User
+        from datetime import datetime, timezone
+        created = self.client.post("/bibliographic/workspaces", json=payload({}))
+        workspace_id = UUID(created.json()["id"])
+        owner_id = UUID(self.client.get("/users/me").json()["id"])
+        user = self.session.get(User, owner_id)
+        keys = ["z", "$", "a"]
+        for key in keys:
+            work = Work(id=uuid4(), preferred_title=f"Obra {key}")
+            self.session.add(work)
+            self.session.flush()
+            historical = key == "a"
+            self.session.add(WorkspacePublicationRecord(
+                workspace_id=workspace_id, entity_key=key, revision_no=1, entity_type="work",
+                published_by_id=None if historical else owner_id,
+                published_at=None if historical else datetime(2026, 12, 13, tzinfo=timezone.utc),
+                work_id=work.id,
+            ))
+        workspace = self.session.get(Workspace, workspace_id)
+        workspace.state = "published"
+        self.session.flush()
+        statements = []
+        def count_select(_conn, _cursor, statement, _parameters, _context, _many):
+            if statement.lstrip().upper().startswith("SELECT"):
+                statements.append(statement)
+        event.listen(self.connection, "before_cursor_execute", count_select)
+        try:
+            detail = service.get(self.session, workspace_id, owner_id)
+        finally:
+            event.remove(self.connection, "before_cursor_execute", count_select)
+        self.assertEqual(len(statements), 3)
+        self.assertEqual([record.entity_key for record in detail.publication_records], ["$", "a", "z"])
+        historical_record = next(record for record in detail.publication_records if record.entity_key == "a")
+        self.assertIsNone(historical_record.published_by)
+        self.assertIsNone(historical_record.published_at)
+        self.assertEqual(detail.publication_records[0].published_by.id, user.id)
+
     def test_create_validate_and_preserve_profile_on_update(self):
         created = self.client.post('/bibliographic/workspaces', json=payload({}))
         self.assertEqual(created.status_code, 201)
         path = created.headers['location']
         self.assertEqual(self.client.get(path).json()['profiles'], [BINDING])
+        detail = self.client.get(path)
+        self.assertEqual(detail.headers["cache-control"], "private, no-store")
+        self.assertEqual(detail.json()["publication_records"], [])
+        self.assertEqual(detail.json()["created_by"]["id"], detail.json()["owner"]["id"])
         invalid = self.client.post(path + '/validation')
         self.assertEqual(invalid.status_code, 200)
         self.assertFalse(invalid.json()['valid'])

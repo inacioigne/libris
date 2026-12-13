@@ -170,8 +170,15 @@ class WorkspaceAuthorizationTest(unittest.TestCase):
         response = self.client.get(path)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers['etag'], '"1"')
-        self.assertEqual(response.json(), {'id': str(workspace_id), 'revision': 1,
-                                           'content': CONTENT, 'profiles': [BINDING]})
+        self.assertEqual(response.json()['id'], str(workspace_id))
+        self.assertEqual(response.json()['revision'], 1)
+        self.assertEqual(response.json()['content'], CONTENT)
+        self.assertEqual(response.json()['profiles'], [BINDING])
+        self.assertEqual(response.json()['created_by']['id'], str(uid))
+        self.assertEqual(response.json()['owner']['id'], str(uid))
+        self.assertEqual(response.json()['last_modified_by']['id'], str(uid))
+        self.assertEqual(response.json()['publication_records'], [])
+        self.assertEqual(response.headers['cache-control'], 'private, no-store')
         self.as_identity(B)
         self.assert_hidden(self.client.get(path, params={'owner_id': A.id}, headers={'X-User-ID': A.id}))
         self.assert_hidden(self.client.get(f'{ROOT}/{uuid4()}'))
@@ -234,13 +241,22 @@ class WorkspaceAuthorizationTest(unittest.TestCase):
         self.session.commit()
         first = self.client.post(path + "/publication")
         self.assertEqual(first.status_code, 201)
+        self.assertEqual(first.headers['cache-control'], 'private, no-store')
+        self.assertEqual(first.json()['records'][0]['published_by']['id'], str(publisher))
         record = self.session.get(WorkspacePublicationRecord, (wid, "$"))
         stamp = record.published_at
+        self.assertEqual(first.json()['records'][0]['published_at'], stamp.isoformat().replace('+00:00', 'Z'))
         self.assertIsNotNone(stamp.utcoffset())
         self.assertEqual(record.published_by.id, publisher)
         self.assertEqual((workspace.created_by.id, workspace.owner.id), (creator, publisher))
         self.assertEqual([self.session.get(WorkspaceRevision, (wid, n)).author.id for n in (1, 2)],
                          [creator, editor])
+        detail = self.client.get(path).json()
+        self.assertEqual(detail["created_by"]["id"], str(creator))
+        self.assertEqual(detail["owner"]["id"], str(publisher))
+        self.assertEqual(detail["last_modified_by"]["id"], str(editor))
+        self.assertEqual(detail["publication_records"], first.json()["records"])
+        self.assertEqual(self.client.get(ROOT).json()["items"][0]["last_modified_by"]["id"], str(editor))
         workspace.owner_id = editor
         self.session.commit()
         self.assert_hidden(self.client.post(path + "/publication"))
@@ -252,6 +268,9 @@ class WorkspaceAuthorizationTest(unittest.TestCase):
         self.session.commit()
         self.assertEqual(self.client.post(path + "/publication").status_code, 200)
         self.assertEqual((record.published_by_id, record.published_at), (None, None))
+        historical = self.client.post(path + "/publication")
+        self.assertEqual(historical.json()['records'][0]['published_by'], None)
+        self.assertEqual(historical.json()['records'][0]['published_at'], None)
 
     def test_list_isolates_items_total_and_pages(self):
         a_ids = {str(self.create_workspace()[0]) for _ in range(2)}

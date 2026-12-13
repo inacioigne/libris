@@ -2,11 +2,14 @@ from typing import Any
 from uuid import UUID, uuid4
 from fastapi import HTTPException
 from sqlalchemy import delete as sql_delete, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 from api.cataloging.workspaces.models import Workspace, WorkspaceRevision, WorkspaceRevisionProfile
 from api.cataloging.profiles.models import CatalogingProfile, CatalogingProfileVersion
 from api.cataloging.workspaces.permissions import get_owned_workspace, workspace_not_found, workspace_owner_filter
 from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreate, WorkspaceList, WorkspaceSummary
+from api.cataloging.workspaces.publication_queries import records_for_workspace
+from api.users.models import User
+from api.users.schemas import UserSummary
 
 
 def create(session: Session, data: WorkspaceCreate, user_id: UUID) -> UUID:
@@ -29,12 +32,29 @@ def create(session: Session, data: WorkspaceCreate, user_id: UUID) -> UUID:
 def list_workspaces(session: Session, user_id: UUID, limit: int, offset: int) -> WorkspaceList:
     owner = workspace_owner_filter(user_id)
     total = session.scalar(select(func.count()).select_from(Workspace).where(owner))
+    creator = aliased(User, name="creator")
+    owner_user = aliased(User, name="owner_user")
+    author = aliased(User, name="revision_author")
     rows = session.execute(
-        select(Workspace.id, Workspace.state, Workspace.current_revision, Workspace.created_at, Workspace.updated_at)
+        select(
+            Workspace.id, Workspace.state, Workspace.current_revision, Workspace.created_at, Workspace.updated_at,
+            creator.id, creator.display_name, creator.picture_url,
+            owner_user.id, owner_user.display_name, owner_user.picture_url,
+            author.id, author.display_name, author.picture_url,
+        )
+        .join(WorkspaceRevision, (WorkspaceRevision.workspace_id == Workspace.id) &
+              (WorkspaceRevision.revision_no == Workspace.current_revision))
+        .join(creator, creator.id == Workspace.created_by_id)
+        .join(owner_user, owner_user.id == Workspace.owner_id)
+        .join(author, author.id == WorkspaceRevision.author_id)
         .where(owner).order_by(Workspace.updated_at.desc(), Workspace.id.desc()).limit(limit).offset(offset)
     ).all()
-    return WorkspaceList(items=[WorkspaceSummary(id=row.id, state=row.state, revision=row.current_revision,
-        created_at=row.created_at, updated_at=row.updated_at) for row in rows], total=total, limit=limit, offset=offset)
+    return WorkspaceList(items=[WorkspaceSummary(id=row[0], state=row[1], revision=row[2],
+        created_at=row[3], updated_at=row[4],
+        created_by=UserSummary(id=row[5], display_name=row[6], picture_url=row[7]),
+        owner=UserSummary(id=row[8], display_name=row[9], picture_url=row[10]),
+        last_modified_by=UserSummary(id=row[11], display_name=row[12], picture_url=row[13]))
+        for row in rows], total=total, limit=limit, offset=offset)
 
 
 def delete(session: Session, workspace_id: UUID, user_id: UUID) -> None:
@@ -48,16 +68,27 @@ def delete(session: Session, workspace_id: UUID, user_id: UUID) -> None:
 
 
 def get(session: Session, workspace_id: UUID, user_id: UUID) -> WorkspaceContent:
-    row = session.execute(select(Workspace, WorkspaceRevision).join(
+    creator = aliased(User, name="creator")
+    owner_user = aliased(User, name="owner_user")
+    author = aliased(User, name="revision_author")
+    row = session.execute(select(Workspace, WorkspaceRevision, creator, owner_user, author).join(
         WorkspaceRevision, (WorkspaceRevision.workspace_id == Workspace.id) &
-        (WorkspaceRevision.revision_no == Workspace.current_revision)).where(Workspace.id == workspace_id, workspace_owner_filter(user_id))).first()
+        (WorkspaceRevision.revision_no == Workspace.current_revision))
+        .join(creator, creator.id == Workspace.created_by_id)
+        .join(owner_user, owner_user.id == Workspace.owner_id)
+        .join(author, author.id == WorkspaceRevision.author_id)
+        .where(Workspace.id == workspace_id, workspace_owner_filter(user_id))).first()
     if row is None:
         raise workspace_not_found()
-    workspace, revision = row
+    workspace, revision, creator_user, owner, last_author = row
     profiles = session.scalars(select(WorkspaceRevisionProfile).where(
         WorkspaceRevisionProfile.workspace_id == workspace_id, WorkspaceRevisionProfile.revision_no == workspace.current_revision)).all()
-    return WorkspaceContent(id=workspace_id, revision=workspace.current_revision, content=revision.content,
-        profiles=[{"entity_key": p.entity_key, "profile_id": p.profile_id, "profile_version": p.profile_version} for p in profiles])
+    return WorkspaceContent(id=workspace_id, state=workspace.state, revision=workspace.current_revision,
+        created_at=workspace.created_at, updated_at=workspace.updated_at,
+        created_by=UserSummary.model_validate(creator_user), owner=UserSummary.model_validate(owner),
+        last_modified_by=UserSummary.model_validate(last_author), content=revision.content,
+        profiles=[{"entity_key": p.entity_key, "profile_id": p.profile_id, "profile_version": p.profile_version} for p in profiles],
+        publication_records=records_for_workspace(session, workspace_id))
 
 
 def update(session: Session, workspace_id: UUID, content: dict[str, Any], if_match: str | None, user_id: UUID) -> int:

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from api.cataloging.workspaces import validation
 from api.cataloging.workspaces.models import WorkspacePublicationRecord
+from api.cataloging.workspaces.publication_queries import records_for_workspace
 from api.cataloging.workspaces.permissions import get_owned_workspace
 from api.cataloging.workspaces.schemas import PublicationRecord, WorkspacePublication
 from api.cataloging.works.models import Work, WorkBibliographicContent
@@ -24,8 +25,9 @@ def publish(session: Session, workspace_id: UUID, user_id: UUID) -> tuple[Worksp
                 WorkspacePublicationRecord.workspace_id == workspace_id).order_by(WorkspacePublicationRecord.entity_key)).all()
             if not records or any(r.revision_no != workspace.current_revision for r in records):
                 raise HTTPException(409, detail='Resultado da publicação indisponível')
+            response_records = records_for_workspace(session, workspace_id)
             return WorkspacePublication(workspace_id=workspace_id, revision=records[0].revision_no,
-                records=[PublicationRecord(entity_key=r.entity_key, entity_type=r.entity_type, id=r.work_id) for r in records]), False
+                records=response_records), False
 
         result, content = validation.validate_snapshot(session, workspace_id, user_id)
         if not result.valid:
@@ -43,14 +45,16 @@ def publish(session: Session, workspace_id: UUID, user_id: UUID) -> tuple[Worksp
         session.add(Work(id=work_id, preferred_title=main_title))
         session.flush()
         session.add(WorkBibliographicContent(work_id=work_id, content=content))
-        published_at = session.scalar(select(func.statement_timestamp()))
         session.add(WorkspacePublicationRecord(workspace_id=workspace_id, revision_no=result.revision,
-                                               published_by_id=user_id, published_at=published_at,
+                                               published_by_id=user_id, published_at=func.statement_timestamp(),
                                                entity_key='$', entity_type='work', work_id=work_id))
         workspace.state = 'published'
+        session.flush()
+        response_records = records_for_workspace(session, workspace_id)
+        response_model = WorkspacePublication(workspace_id=workspace_id, revision=result.revision,
+            records=response_records)
         session.commit()
-        return WorkspacePublication(workspace_id=workspace_id, revision=result.revision,
-            records=[PublicationRecord(entity_key='$', entity_type='work', id=work_id)]), True
+        return response_model, True
     except Exception:
         session.rollback()
         raise

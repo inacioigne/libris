@@ -49,8 +49,10 @@ curl -i "http://localhost:8000/bibliographic/workspaces/$WORKSPACE_ID" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-O corpo inclui `id`, `revision`, `content` e `profiles`; o cabeçalho `ETag`
-identifica a revisão corrente. Para substituir o conteúdo via `PUT`, envie o
+O corpo inclui `id`, `revision`, `content` e `profiles`, além do estado,
+timestamps e resumos administrativos; o cabeçalho `ETag` identifica a revisão
+corrente. As respostas GET enriquecidas usam `Cache-Control: private, no-store`.
+Para substituir o conteúdo via `PUT`, envie o
 ETag atual em `If-Match` (incluindo as aspas). Um PUT bem-sucedido retorna `204`
 e um novo ETag.
 
@@ -83,7 +85,7 @@ A primeira publicação retorna `201 Created`; chamadas repetidas retornam `200 
 e os mesmos IDs persistidos:
 
 ```json
-{"workspace_id":"00000000-0000-0000-0000-000000000001","revision":2,"state":"published","records":[{"entity_key":"$","entity_type":"work","id":"00000000-0000-0000-0000-000000000002"}]}
+{"workspace_id":"00000000-0000-0000-0000-000000000001","revision":2,"state":"published","records":[{"entity_key":"$","entity_type":"work","id":"00000000-0000-0000-0000-000000000002","published_by":{"id":"00000000-0000-0000-0000-000000000003","display_name":"Caio Lima","picture_url":null},"published_at":"2026-12-13T12:00:00+00:00"}]}
 ```
 
 Workspace inexistente ou de outro usuário retorna 404. Conteúdo inválido retorna
@@ -95,6 +97,83 @@ em JSONB vinculado à obra; o título principal também é gravado em `works`.
 O mapeamento atual suporta o perfil `bibframe-work-default` versão `1.0.0`;
 outros perfis retornam 409. Referências de autoridade permanecem no conteúdo até existir uma regra de
 resolução; nenhuma instância ou exemplar é criado nesta operação.
+
+## Resumos de usuários e contratos de workspace
+
+`UserSummary` é o contrato reutilizável de atribuição (`id` UUID interno,
+`display_name` e `picture_url`, que pode ser `null`). Ele não expõe e-mail,
+username, estado da conta, identidades OIDC ou permissões. `UserMe` é diferente:
+é o perfil completo do usuário autenticado em `GET /users/me`, com username,
+e-mail, status e timestamps próprios. Os dois schemas têm finalidades distintas.
+
+Nos workspaces, `created_by` identifica quem o criou originalmente; `owner` é
+o responsável atual e determina sozinho a autorização; `last_modified_by` é o
+autor da revisão apontada por `current_revision` (não é necessariamente quem
+consultou, publicou ou atualizou `updated_at`). `published_by` identifica o
+publicador efetivo da publicação e `published_at` é o instante persistido pelo
+PostgreSQL. Os dois últimos campos podem ser `null` em dados históricos, sem
+tentativa de reconstrução. Usuários posteriormente inativos ou bloqueados
+continuam identificados nas atribuições históricas, sem expor o status.
+
+`GET /bibliographic/workspaces` devolve resumos paginados, sem JSONB,
+identidades nem e-mails. Exemplo de item (criador distinto do responsável):
+
+```json
+{"items":[{"id":"00000000-0000-0000-0000-000000000010","state":"open","revision":2,"created_at":"2026-12-12T12:00:00+00:00","updated_at":"2026-12-13T12:00:00+00:00","created_by":{"id":"00000000-0000-0000-0000-000000000001","display_name":"Ana Silva","picture_url":null},"owner":{"id":"00000000-0000-0000-0000-000000000002","display_name":"Bruno Costa","picture_url":"https://example.org/bruno.jpg"},"last_modified_by":{"id":"00000000-0000-0000-0000-000000000003","display_name":"Caio Lima","picture_url":null}}],"total":1,"limit":20,"offset":0}
+```
+
+`GET /bibliographic/workspaces/{workspace_id}` mantém `content` BIBFRAME e
+`profiles` intactos, acrescenta os mesmos campos administrativos e uma lista
+`publication_records` (vazia em workspaces abertos e ordenada por `entity_key`
+quando publicada). `Cache-Control: private, no-store` protege as respostas
+enriquecidas. O ETag continua representando `current_revision` para `If-Match`;
+mudanças posteriores no nome ou imagem podem mudar a representação sem criar
+uma revisão. Uma futura etapa deve avaliar separar o token de concorrência de
+um validador HTTP da representação completa; não há respostas 304 para estas
+representações.
+
+Exemplo completo de workspace publicado (inclui publicador sem imagem):
+
+```json
+{"id":"00000000-0000-0000-0000-000000000010","state":"published","revision":2,"created_at":"2026-12-12T12:00:00+00:00","updated_at":"2026-12-13T12:00:00+00:00","created_by":{"id":"00000000-0000-0000-0000-000000000001","display_name":"Ana Silva","picture_url":null},"owner":{"id":"00000000-0000-0000-0000-000000000002","display_name":"Bruno Costa","picture_url":"https://example.org/bruno.jpg"},"last_modified_by":{"id":"00000000-0000-0000-0000-000000000003","display_name":"Caio Lima","picture_url":null},"content":{"title":{"main_title":"Dom Casmurro"}},"profiles":[{"entity_key":"$","profile_id":"bibframe-work-default","profile_version":"1.0.0"}],"publication_records":[{"entity_key":"$","entity_type":"work","id":"00000000-0000-0000-0000-000000000020","published_by":{"id":"00000000-0000-0000-0000-000000000003","display_name":"Caio Lima","picture_url":null},"published_at":"2026-12-13T12:00:00+00:00"}]}
+```
+
+A recuperação usa projeções SQLAlchemy explícitas e JOINs para criador,
+proprietário e autor da revisão corrente; publicações e publicadores são
+carregados em uma consulta em lote com LEFT OUTER JOIN. Assim, quantidade de
+consultas não cresce com o número de workspaces ou publicações (sem N+1).
+Não são feitas chamadas ao Keycloak para resolver dados cadastrais.
+
+Exemplo de leitura usando `httpx`, adequado a uma célula de notebook:
+
+```python
+import os
+import httpx
+
+base_url = os.getenv("LIBRIS_API_URL", "http://localhost:8000")
+token = os.getenv("LIBRIS_TOKEN", "token-ficticio")
+headers = {"Authorization": f"Bearer {token}"}
+
+with httpx.Client(base_url=base_url, headers=headers) as client:
+    listing = client.get("/bibliographic/workspaces", params={"limit": 20, "offset": 0})
+    listing.raise_for_status()
+    item = listing.json()["items"][0]
+    detail = client.get(f"/bibliographic/workspaces/{item['id']}")
+    detail.raise_for_status()
+    workspace = detail.json()
+
+print(item["created_by"]["display_name"])
+print(item["owner"]["display_name"], item["owner"]["picture_url"])
+print(workspace["last_modified_by"]["display_name"])
+for record in workspace["publication_records"]:
+    print(record["published_by"]["display_name"] if record["published_by"] else None,
+          record["published_at"])
+```
+
+O resultado de `POST /bibliographic/workspaces/{workspace_id}/publication`
+usa o mesmo formato `PublicationRecord` e mantém os dados efetivamente
+persistidos tanto na primeira publicação (`201`) quanto na repetição (`200`).
+Ambos retornam `Cache-Control: private, no-store`.
 
 ## Executar com Docker Compose
 
@@ -339,13 +418,17 @@ claim `roles`, multivalorada e incluída no ID token. Faça login novamente
 depois de configurar o mapper; as sessões anteriores não contêm as roles.
 Guarde o segredo gerado pelo Keycloak em `OIDC_CLIENT_SECRET` no ambiente
 privado do servidor Next.js (localmente, em `libris-web/.env.local`). Não use
-o prefixo `NEXT_PUBLIC_`. No mesmo ambiente, configure `AUTH_SESSION_SECRET`
-com uma chave aleatória de 32 bytes em hexadecimal (gere com `openssl rand -hex 32`).
+o prefixo `NEXT_PUBLIC_`. Configure também `WEB_SESSION_DATABASE_URL`,
+`WEB_SESSION_KEYS`, `WEB_SESSION_ACTIVE_KEY` e `WEB_SESSION_SECONDS` para a
+persistência PostgreSQL das sessões. A configuração, migração, rotação das
+chaves e limpeza estão descritas em
+[`docs/arquitetura/sessoes-administrativas.md`](../docs/arquitetura/sessoes-administrativas.md).
 
 Com o Next.js em `http://localhost:3000`, inicie o login em `/api/auth/login`.
-O callback valida o retorno do Keycloak, cria um cookie de sessão criptografado
-com a identidade do usuário e redireciona para `/admin`. A área administrativa
-ainda não exige essa sessão, e os tokens do Keycloak não são armazenados.
+O callback valida o retorno do Keycloak, grava a sessão criptografada no
+PostgreSQL e emite um cookie `HttpOnly` com somente um identificador opaco. A
+área `/admin` valida a sessão no banco; os tokens permanecem cifrados no
+servidor e são enviados à API FastAPI somente pelo BFF.
 
 Execute `python3 scripts/token-local.py` na raiz, abra a URL exibida e faça login.
 O script usa Authorization Code com PKCE e recebe o retorno em
