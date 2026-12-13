@@ -160,7 +160,7 @@ O serviço `resolve_or_provision_user` recebe uma identidade já autenticada.
 No primeiro uso, cria o usuário interno e o vínculo externo na mesma
 transação. Nos usos seguintes, resolve o mesmo UUID pelo par exato
 `(issuer, subject)`, sem associar usuários por e-mail ou username. O serviço
-é aplicado por `get_current_user` a todo o router de workspaces bibliográficos.
+é aplicado por `get_current_user` a GET `/users/me` e a todo o router de workspaces bibliográficos.
 Contas inativas ou bloqueadas recebem o mesmo 403, sem sincronização. Rotas
 públicas não provisionam usuários.
 
@@ -395,3 +395,39 @@ O leitor seleciona autoridades associadas ao esquema e autoridades
 variantes sem preferido no mesmo idioma promovem a primeira variante ordenada a
 preferida e geram aviso. Preferidos distintos para um mesmo idioma são rejeitados.
 As URIs são preservadas literalmente.
+
+## Consultar meu perfil
+
+`GET /users/me` exige um access token Bearer. O primeiro acesso provisiona e
+persiste a conta automaticamente. A resposta 200 contém o UUID interno do
+Libris (`id`, não o subject do Keycloak), `display_name`, `status`,
+`created_at`, `updated_at`, `username`, `email`, `picture_url` e
+`last_login_at`. Esses quatro últimos campos podem ser nulos, mas não são
+omitidos. Os timestamps incluem fuso horário; a consulta não registra login.
+O username é o valor persistido para o emissor e subject do token atual,
+mesmo quando o token não repete o claim. A resposta usa
+`Cache-Control: private, no-store`.
+
+Credencial ausente, inválida ou expirada retorna 401; conta local bloqueada ou
+inativa retorna 403 (`Acesso negado`); autenticação indisponível retorna 503.
+
+```sh
+curl -X GET http://localhost:8000/users/me \
+    -H "Authorization: Bearer ${TOKEN}" \
+    -H "Accept: application/json"
+```
+
+Em um notebook, com `access_token` contendo o token obtido no login:
+
+```python
+import httpx
+
+response = httpx.get(
+    "http://localhost:8000/users/me",
+    headers={"Authorization": f"Bearer {access_token}", "Accept": "application/json"},
+    timeout=10.0,
+)
+response.raise_for_status()
+current_user = response.json()
+print(current_user)
+```

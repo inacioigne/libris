@@ -5,7 +5,10 @@ from api.cataloging.profiles.router import router as profiles_router
 from api.cataloging.vocabularies.router import router as vocabularies_router
 from api.cataloging.workspaces.router import router as workspaces_router
 
+from api.users.router import router as users_router
+
 app = FastAPI(title="Libris API")
+app.include_router(users_router)
 app.include_router(workspaces_router)
 app.include_router(works_router)
 app.include_router(instances_router)

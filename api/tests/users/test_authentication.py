@@ -93,8 +93,17 @@ class IdentityAuthenticationTest(unittest.TestCase):
         self.enterContext(patch.dict(app.dependency_overrides, {get_jwks_client: lambda: self.jwks}))
         provision = self.enterContext(patch("api.users.service.resolve_or_provision_user"))
         client = self.enterContext(TestClient(app))
-        for index, token in enumerate(tokens):
-            with self.subTest(case=index):
-                response = client.get("/bibliographic/workspaces", headers={"Authorization": f"Bearer {token}"})
-                self.assertEqual(response.status_code, 401)
+        for path in ("/bibliographic/workspaces", "/users/me"):
+            for index, token in enumerate([None, *tokens]):
+                with self.subTest(path=path, case=index):
+                    headers = {"Authorization": f"Bearer {token}"} if token else {}
+                    response = client.get(path, headers=headers)
+                    self.assertEqual(response.status_code, 401)
+                    self.assertEqual(response.headers["WWW-Authenticate"], "Bearer")
         provision.assert_not_called()
+
+    def test_users_me_jwks_unavailable(self):
+        self.jwks.get_signing_key_from_jwt.side_effect = jwt.PyJWKClientConnectionError("offline")
+        self.enterContext(patch.dict(app.dependency_overrides, {get_jwks_client: lambda: self.jwks}))
+        client = self.enterContext(TestClient(app))
+        self.assertEqual(client.get("/users/me", headers={"Authorization": "Bearer test"}).status_code, 503)
