@@ -36,7 +36,7 @@ const navItems: NavItem[] = [
     subItems: [
       { key: "workspaces", label: "Minhas catalogações", path: "admin/workspaces" },
       { key: "instances", label: "Instâncias", path: "admin/catalog/instances" },
-      { key: "newCatalogRecord", label: "Novo", path: "/admin/catalog/works/new" },
+      { key: "newWorkspace", label: "Novo", path: "/admin/workspaces/new" },
     ],
   },
   {
