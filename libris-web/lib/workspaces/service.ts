@@ -61,6 +61,7 @@ export async function getWorkspace(id: string) {
   if (!uuid.test(id)) return { status: "not_found" } as const;
   return authenticatedApiFetch<{
     id: string;
+    state: string;
     revision: number;
     content: Record<string, unknown>;
     profiles: WorkspaceCreate["profiles"];
