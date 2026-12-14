@@ -11,7 +11,7 @@
     "session:prune": "node scripts/session-prune.mjs",
     "typecheck": "tsc --noEmit",
     "test:session": "node --conditions=react-server --import tsx --test tests/session.integration.test.ts",
-    "test:api": "node --conditions=react-server --import tsx --test tests/api-client.test.ts tests/cataloging-profiles.test.ts"
+    "test:api": "node --conditions=react-server --import tsx --test tests/api-client.test.ts tests/cataloging-profiles.test.ts tests/workspaces.test.ts tests/new-workspace.test.ts"
   },
   "dependencies": {
     "jose": "^6.3.1",

@@ -1,6 +1,8 @@
 import "server-only";
 
 import { authenticatedApiFetch } from "@/lib/api/client";
+import type { ApiResult } from "@/lib/api/types";
+import type { WorkspaceCreate, WorkspaceCreated } from "./types";
 
 export type WorkspaceList = {
   items: {
@@ -36,4 +38,31 @@ export async function listWorkspaces({
   }
   if (result.status === "unauthenticated") return { status: "unauthenticated" };
   return { status: "error" };
+}
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function createWorkspace(payload: WorkspaceCreate): Promise<ApiResult<WorkspaceCreated>> {
+  const result = await authenticatedApiFetch<unknown>("/bibliographic/workspaces", {
+    method: "POST",
+    json: payload,
+  });
+  if (result.status !== "ok") return result;
+
+  const { data, statusCode } = result;
+  if (statusCode !== 201 || !data || typeof data !== "object" ||
+      !("id" in data) || typeof data.id !== "string" || !uuid.test(data.id)) {
+    return { status: "error", statusCode, reason: "invalid_response" };
+  }
+  return { ...result, data: { id: data.id } };
+}
+
+export async function getWorkspace(id: string) {
+  if (!uuid.test(id)) return { status: "not_found" } as const;
+  return authenticatedApiFetch<{
+    id: string;
+    revision: number;
+    content: Record<string, unknown>;
+    profiles: WorkspaceCreate["profiles"];
+  }>(`/bibliographic/workspaces/${id}`);
 }
