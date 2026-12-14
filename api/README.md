@@ -470,7 +470,7 @@ conforme necessário. Os serviços de catalogação recebem somente o UUID inter
 `GET /cataloging-profiles` lista os perfis com versão recomendada, ordenados por
  tipo de entidade e ID. O parâmetro opcional `entity_type` aceita `work`,
 `instance` ou `item`. O rótulo vem da definição da versão recomendada; versões
-mais recentes não substituem automaticamente a recomendação.
+mais recentes só passam a ser recomendadas quando importadas.
 
 Para importar o perfil inicial depois de aplicar as migrações, na pasta `api`:
 
@@ -478,10 +478,10 @@ Para importar o perfil inicial depois de aplicar as migrações, na pasta `api`:
 uv run python -m api.cataloging.profiles.import_profile cataloging_profiles/bibframe-work-default/1.0.0.json
 ```
 
-A carga é transacional e idempotente; uma definição diferente para a mesma
-versão é rejeitada. O primeiro perfil importado recebe uma recomendação;
-importações posteriores preservam a recomendação existente. A definição completa
-é consultada no PostgreSQL em
+A carga é transacional e idempotente quanto à definição; uma definição diferente
+para a mesma versão é rejeitada. Cada importação bem-sucedida passa a recomendar
+a versão importada, inclusive ao reimportar uma versão já existente. A definição
+completa é consultada no PostgreSQL em
 `GET /cataloging-profiles/bibframe-work-default/versions/1.0.0`.
 
 ## Testar a API e a autorização dos workspaces

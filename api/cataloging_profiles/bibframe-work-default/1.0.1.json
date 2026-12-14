@@ -25,7 +25,7 @@
           "required_on_publish": true,
           "ui": {
             "control": "group",
-            "label": "Título preferido da obra",
+            "label": "Título preferencial da obra",
             "help": "Informe o título usado para identificar a obra."
           },
           "fields": [

@@ -58,11 +58,11 @@ def import_profile(session: Session, definition: object) -> None:
     if existing is not None:
         if existing.definition != definition:
             raise ValueError("A versão existente possui uma definição diferente")
+        profile.recommended_version = version
         return
     session.add(CatalogingProfileVersion(profile_id=profile_id, version=version, definition=definition))
     session.flush()
-    if profile.recommended_version is None:
-        profile.recommended_version = version
+    profile.recommended_version = version
 
 
 def main() -> None:
