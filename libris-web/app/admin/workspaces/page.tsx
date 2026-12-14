@@ -4,20 +4,10 @@ import { listWorkspaces, type WorkspaceList } from "@/lib/workspaces/service";
 import { CardWorkspace } from "@/components/admin/workspaces/cardWorkspace";
 
 const workspacePath = "/admin/workspaces";
-const dateFormat = new Intl.DateTimeFormat("pt-BR", {
-  dateStyle: "short",
-  timeStyle: "short",
-  timeZone: "America/Manaus",
-});
-const stateLabels: Record<string, string> = { open: "Em edição", published: "Publicado" };
-
 export default function Workspaces({ searchParams }: PageProps<"/admin/workspaces">) {
   return (
     <main className="space-y-4 p-4 sm:p-6">
       <h1 className="text-2xl font-semibold">Minhas catalogações</h1>
-      {/* Card Test */}
-      <CardWorkspace />
-
       <Suspense fallback={<p>Carregando catalogações…</p>}>
         <WorkspaceResults searchParams={searchParams} />
       </Suspense>
@@ -60,31 +50,8 @@ function WorkspaceTable({
       {items.length === 0 ? (
         <p>{total === 0 ? "Nenhuma catalogação encontrada." : "Nenhuma catalogação nesta página."}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b">
-                <th scope="col" className="p-3">ID</th>
-                <th scope="col" className="p-3">Título</th>
-                <th scope="col" className="p-3">Status</th>
-                <th scope="col" className="p-3">Revisão</th>
-                <th scope="col" className="p-3">Última atualização (Manaus)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <tr className="border-b" key={item.id}>
-                  <td className="p-3 font-mono">{item.id}</td>
-                  <td className="p-3">{item.title ?? "Sem título"}</td>
-                  <td className="p-3">{stateLabels[item.state] ?? item.state}</td>
-                  <td className="p-3">{item.revision}</td>
-                  <td className="whitespace-nowrap p-3">
-                    <time dateTime={item.updated_at}>{dateFormat.format(new Date(item.updated_at))}</time>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {items.map((item) => <CardWorkspace key={item.id} workspace={item} />)}
         </div>
       )}
 

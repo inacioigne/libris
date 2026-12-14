@@ -119,10 +119,13 @@ continuam identificados nas atribuições históricas, sem expor o status.
 completo, identidades nem e-mails. O campo `title` contém o título principal
 da revisão corrente (`title.main_title`) ou `null` quando ausente, vazio ou
 incompatível; a leitura aceita ocorrência única em lista como a publicação.
+O campo `authors` contém as referências de autoridade em `contributions[].agent`
+na ordem do conteúdo, sem duplicatas; conteúdo incompleto ou malformado resulta
+em lista vazia ou omite apenas as entradas inválidas.
 Exemplo de item (criador distinto do responsável):
 
 ```json
-{"items":[{"id":"00000000-0000-0000-0000-000000000010","state":"open","revision":2,"title":"Dom Casmurro","created_at":"2026-12-12T12:00:00+00:00","updated_at":"2026-12-13T12:00:00+00:00","created_by":{"id":"00000000-0000-0000-0000-000000000001","display_name":"Ana Silva","picture_url":null},"owner":{"id":"00000000-0000-0000-0000-000000000002","display_name":"Bruno Costa","picture_url":"https://example.org/bruno.jpg"},"last_modified_by":{"id":"00000000-0000-0000-0000-000000000003","display_name":"Caio Lima","picture_url":null}}],"total":1,"limit":20,"offset":0}
+{"items":[{"id":"00000000-0000-0000-0000-000000000010","state":"open","revision":2,"title":"Dom Casmurro","authors":["00000000-0000-0000-0000-000000000030"],"created_at":"2026-12-12T12:00:00+00:00","updated_at":"2026-12-13T12:00:00+00:00","created_by":{"id":"00000000-0000-0000-0000-000000000001","display_name":"Ana Silva","picture_url":null},"owner":{"id":"00000000-0000-0000-0000-000000000002","display_name":"Bruno Costa","picture_url":"https://example.org/bruno.jpg"},"last_modified_by":{"id":"00000000-0000-0000-0000-000000000003","display_name":"Caio Lima","picture_url":null}}],"total":1,"limit":20,"offset":0}
 ```
 
 `GET /bibliographic/workspaces/{workspace_id}` mantém `content` BIBFRAME e

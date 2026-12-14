@@ -1,14 +1,8 @@
 {
   "content": {
     "title": {
-      "main_title": "Dom Casmurro 3",
-      "subtitle": "Memórias de um ciumento"
-    },
-    "variant_titles": [
-      {
-        "main_title": "Dom Casmurro: memórias de um ciumento"
-      }
-    ],
+      "main_title": "Linked: How Everything Is Connected to Everything Else and What It Means for Business, Science, and Everyday Life",
+      "subtitle": "A book by Albert-László Barabási"},
     "contributions": [
       {
         "agent": "http://id.loc.gov/authorities/names/n79032879",
@@ -22,11 +16,6 @@
     ],
     "content_types": [
       "http://id.loc.gov/vocabulary/contentTypes/txt"
-    ],
-    "summaries": [
-      {
-        "text": "Romance narrado por Bentinho, que relembra sua relação com Capitu."
-      }
     ]
   },
   "profiles": [

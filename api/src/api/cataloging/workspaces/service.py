@@ -8,7 +8,7 @@ from api.cataloging.profiles.models import CatalogingProfile, CatalogingProfileV
 from api.cataloging.workspaces.permissions import get_owned_workspace, workspace_not_found, workspace_owner_filter
 from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreate, WorkspaceList, WorkspaceSummary
 from api.cataloging.workspaces.publication_queries import records_for_workspace
-from api.cataloging.workspaces.publication import main_title
+from api.cataloging.workspaces.publication import authors, main_title
 from api.users.models import User
 from api.users.schemas import UserSummary
 
@@ -39,7 +39,7 @@ def list_workspaces(session: Session, user_id: UUID, limit: int, offset: int) ->
     rows = session.execute(
         select(
             Workspace.id, Workspace.state, Workspace.current_revision, Workspace.created_at, Workspace.updated_at,
-            WorkspaceRevision.content["title"],
+            WorkspaceRevision.content["title"], WorkspaceRevision.content["contributions"],
             creator.id, creator.display_name, creator.picture_url,
             owner_user.id, owner_user.display_name, owner_user.picture_url,
             author.id, author.display_name, author.picture_url,
@@ -52,10 +52,11 @@ def list_workspaces(session: Session, user_id: UUID, limit: int, offset: int) ->
         .where(owner).order_by(Workspace.updated_at.desc(), Workspace.id.desc()).limit(limit).offset(offset)
     ).all()
     return WorkspaceList(items=[WorkspaceSummary(id=row[0], state=row[1], revision=row[2], title=main_title({"title": row[5]}),
+        authors=authors({"contributions": row[6]}),
         created_at=row[3], updated_at=row[4],
-        created_by=UserSummary(id=row[6], display_name=row[7], picture_url=row[8]),
-        owner=UserSummary(id=row[9], display_name=row[10], picture_url=row[11]),
-        last_modified_by=UserSummary(id=row[12], display_name=row[13], picture_url=row[14]))
+        created_by=UserSummary(id=row[7], display_name=row[8], picture_url=row[9]),
+        owner=UserSummary(id=row[10], display_name=row[11], picture_url=row[12]),
+        last_modified_by=UserSummary(id=row[13], display_name=row[14], picture_url=row[15]))
         for row in rows], total=total, limit=limit, offset=offset)
 
 

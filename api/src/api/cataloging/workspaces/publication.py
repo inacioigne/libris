@@ -24,6 +24,20 @@ def main_title(content):
     return value if isinstance(value, str) and value.strip() else None
 
 
+def authors(content):
+    """Extrai referências de agente das contribuições da revisão corrente."""
+    if not isinstance(content, dict):
+        return []
+    contributions = content.get('contributions')
+    entries = contributions if isinstance(contributions, list) else [contributions]
+    result = []
+    for entry in entries:
+        agent = _single(entry.get('agent')) if isinstance(entry, dict) else None
+        if isinstance(agent, str) and agent.strip() and agent not in result:
+            result.append(agent)
+    return result
+
+
 def publish(session: Session, workspace_id: UUID, user_id: UUID) -> tuple[WorkspacePublication, bool]:
     try:
         workspace = get_owned_workspace(session, workspace_id, user_id, for_update=True)

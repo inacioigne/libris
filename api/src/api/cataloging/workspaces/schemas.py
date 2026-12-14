@@ -23,6 +23,7 @@ class WorkspaceSummary(BaseModel):
     model_config = ConfigDict(json_schema_extra={"examples": [{
         "id": "00000000-0000-0000-0000-000000000010", "state": "open", "revision": 2,
         "title": "Dom Casmurro",
+        "authors": ["00000000-0000-0000-0000-000000000030"],
         "created_at": "2026-12-12T12:00:00Z", "updated_at": "2026-12-13T12:00:00Z",
         "created_by": {"id": "00000000-0000-0000-0000-000000000001", "display_name": "Ana Silva", "picture_url": None},
         "owner": {"id": "00000000-0000-0000-0000-000000000002", "display_name": "Bruno Costa", "picture_url": "https://example.org/bruno.jpg"},
@@ -32,6 +33,7 @@ class WorkspaceSummary(BaseModel):
     state: str
     revision: int
     title: str | None
+    authors: list[str]
     created_at: datetime
     updated_at: datetime
     created_by: UserSummary
@@ -43,6 +45,7 @@ class WorkspaceList(BaseModel):
         "items": [{
             "id": "00000000-0000-0000-0000-000000000010", "state": "open", "revision": 1,
             "title": None,
+            "authors": [],
             "created_at": "2026-12-12T12:00:00Z", "updated_at": "2026-12-12T12:00:00Z",
             "created_by": {"id": "00000000-0000-0000-0000-000000000001", "display_name": "Ana Silva", "picture_url": None},
             "owner": {"id": "00000000-0000-0000-0000-000000000001", "display_name": "Ana Silva", "picture_url": None},
