@@ -10,7 +10,8 @@
     "session:migrate": "node scripts/session-migrate.mjs",
     "session:prune": "node scripts/session-prune.mjs",
     "typecheck": "tsc --noEmit",
-    "test:session": "node --conditions=react-server --import tsx --test tests/session.integration.test.ts"
+    "test:session": "node --conditions=react-server --import tsx --test tests/session.integration.test.ts",
+    "test:api": "node --conditions=react-server --import tsx --test tests/api-client.test.ts"
   },
   "dependencies": {
     "jose": "^6.3.1",
