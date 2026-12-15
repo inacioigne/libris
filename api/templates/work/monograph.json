@@ -1,0 +1,39 @@
+{
+  "id": "work",
+  "name": "Work",
+  "version": 1,
+  "resource_class": "bf:Work",
+  "ontology": "BIBFRAME",
+  "status": "published",
+  "sections": [
+    {
+      "id": "title",
+      "label": "Título",
+      "order": 1,
+      "fields": [
+        {
+          "id": "mainTitle",
+          "property": "bf:title",
+          "label": "Título principal",
+          "type": "string",
+          "component": "input",
+          "required": true,
+          "multiple": false,
+          "validation": {
+            "min_length": 1,
+            "max_length": 500
+          }
+        },
+        {
+          "id": "subtitle",
+          "property": "bf:subtitle",
+          "label": "Subtítulo",
+          "type": "string",
+          "component": "input",
+          "required": false,
+          "multiple": false
+        }
+      ]
+    }
+  ]
+}

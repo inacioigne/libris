@@ -4,6 +4,7 @@ from api.cataloging.works.router import router as works_router, instances_router
 from api.cataloging.profiles.router import router as profiles_router
 from api.cataloging.vocabularies.router import router as vocabularies_router
 from api.cataloging.workspaces.router import router as workspaces_router
+from api.cataloging.templates.router import router as cataloging_templates_router
 
 from api.users.router import router as users_router
 
@@ -14,6 +15,7 @@ app.include_router(works_router)
 app.include_router(instances_router)
 app.include_router(profiles_router)
 app.include_router(vocabularies_router)
+app.include_router(cataloging_templates_router)  
 
 
 @app.get("/health")
