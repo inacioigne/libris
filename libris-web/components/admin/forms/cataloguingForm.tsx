@@ -61,6 +61,7 @@ export function CataloguingForm({ template }: { template: Template }) {
         event.preventDefault();
         setValidated(true);
       }}>
+
       {sections.map(section => (
         <fieldset key={section.id} className="space-y-4 rounded-xl border border-default p-5">
           <legend className="px-2 text-lg font-semibold">{section.label}</legend>
@@ -70,13 +71,16 @@ export function CataloguingForm({ template }: { template: Template }) {
           )}
         </fieldset>
       ))}
+
       <p role="status">
         {validated && "Campos validados. "}Os dados não serão salvos.
       </p>
+
       <button type="submit" disabled={!fields.every(supported)}
         className="rounded-lg border border-default px-4 py-2 font-medium disabled:opacity-50">
         Validar campos
       </button>
+      
     </form>
   );
 }
