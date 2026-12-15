@@ -1,41 +1,30 @@
-import json
+from os import environ
 from pathlib import Path
+
+from api.cataloging.templates.schemas import Template
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 
 router = APIRouter(prefix="/cataloging-templates", tags=["cataloging templates"])
+TEMPLATES_DIR = Path(environ.get("LIBRIS_TEMPLATES_DIR", Path(__file__).resolve().parents[4] / "templates" / "work"))
 
-TEMPLATES_DIR = Path(__file__).resolve().parents[4] / "templates" / "work"
+
+
 
 
 @router.get("", response_model=list[str])
 def list_templates() -> list[str]:
-    """List all available cataloging templates."""
-    return ["Monograph", "Serial", "AudioVisual", "Map", "Music", "MixedMaterial", "Software", "ThesisDissertation"]
+    return sorted(path.stem for path in TEMPLATES_DIR.glob("*.json") if path.is_file())
 
-@router.get(
-    "/{template_name}", 
-    response_model=dict[str, str], 
-    responses={404: {"description": "Template not found"}})
-def get_template(template_name: str) -> dict[str, str]:
-    """Get the definition of a cataloging template by name."""
-    file_path = TEMPLATES_DIR / f"{template_name.lower()}.json"
-    
-    if not file_path.is_file():
-        raise HTTPException(status_code=404, detail="Template not found")
-    
+
+@router.get("/{template_name}", responses={404: {"description": "Template não encontrado"}})
+def get_template(template_name: str) -> Template:
+    template_id = template_name.lower()
+    if template_id not in list_templates():
+        raise HTTPException(status_code=404, detail="template_not_found")
     try:
-        with file_path.open("r", encoding="utf-8") as file:
-            data = json.load(file)
-
-        return JSONResponse(
-            content=data,
-            status_code=200
-        )
-
+        definition = (TEMPLATES_DIR / f"{template_id}.json").read_text(encoding="utf-8")
     except FileNotFoundError:
-        return JSONResponse(
-            content={"detail": "Template comrrompido"},
-            status_code=404
-        )
+        raise HTTPException(status_code=404, detail="template_not_found")
+    return Template.model_validate_json(definition)

@@ -79,6 +79,20 @@ class CreateWorkspaceTest(unittest.TestCase):
         self.session.add.assert_not_called()
         self.session.commit.assert_not_called()
 
+    def test_create_from_template(self):
+        url = "/bibliographic/workspaces/from-template"
+        missing = self.client.post(url, json={"template_id": "absent"})
+        self.assertEqual(missing.status_code, 404)
+        self.assertEqual(missing.json()["detail"], "template_not_found")
+        self.session.add.assert_not_called()
+
+        created = self.client.post(url, json={"template_id": "monograph"})
+        self.assertEqual(created.status_code, 201)
+        _, revision, binding = (call.args[0] for call in self.session.add.call_args_list)
+        self.assertEqual(revision.content, {})
+        self.assertEqual((binding.profile_id, binding.profile_version),
+                         (BINDING["profile_id"], BINDING["profile_version"]))
+
     def test_creates_incomplete_workspace(self) -> None:
         data = {"title": "Uma obra", "language": None}
         response = self.client.post("/bibliographic/workspaces", json=payload(data))

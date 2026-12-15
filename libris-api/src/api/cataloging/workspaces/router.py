@@ -4,6 +4,8 @@ from fastapi import APIRouter, Depends, Header, Query, Response, status
 from sqlalchemy.orm import Session
 from api.cataloging.workspaces import publication, service, validation
 from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreate, WorkspaceCreated, WorkspaceList, WorkspaceValidation, WorkspacePublication, PublicationValidationError
+from api.cataloging.templates.router import get_template
+from api.cataloging.workspaces.schemas import ProfileBinding, WorkspaceFromTemplate
 from api.database import get_session
 from api.users.models import User
 from api.users.dependencies import get_current_user
@@ -27,6 +29,16 @@ def create_workspace(data: WorkspaceCreate, response: Response, session: Session
     response.headers["Location"] = f"/bibliographic/workspaces/{workspace_id}"
     response.headers["ETag"] = '"1"'
     return WorkspaceCreated(id=workspace_id)
+
+# @router.post("/from-template", status_code=201, response_model=WorkspaceCreated,
+#              responses={404: {"description": "Template não encontrado"}})
+# def create_from_template(data: WorkspaceFromTemplate, response: Response,
+#                          session: Session = Depends(get_session),
+#                          current_user: User = Depends(get_current_user)) -> WorkspaceCreated:
+#     template = get_template(data.template_id)
+#     binding = ProfileBinding(entity_key="$", profile_id=template.profile_id,
+#                              profile_version=template.profile_version)
+#     return create_workspace(WorkspaceCreate(content={}, profiles=[binding]), response, session, current_user)
 
 @router.get("", response_model=WorkspaceList)
 def list_workspaces(
