@@ -1,17 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { NewWorkspaceForm } from "@/components/admin/workspaces/new/NewWorkspaceForm";
 import { listTemplates } from "@/lib/templates/service";
-
-// async function Templates() {
-//   const result = await listTemplates();
-//   if (result.status !== "ok") return <div>Não foi possível carregar os templates.{" "}
-//     <form action="/admin/workspaces/new" method="get"><button className="underline">Recarregar templates</button></form>
-//   </div>;
-//   const templates = result.data;
-//   if (!templates.length) return <p>Não há templates disponíveis.</p>;
-//   return <NewWorkspaceForm templates={templates} />;
-// }
 
 async function Templates() {
   const result = await listTemplates();
