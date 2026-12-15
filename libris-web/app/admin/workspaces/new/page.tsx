@@ -24,12 +24,15 @@ async function Templates() {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {templates.map((template) => (
-        <article
-          key={template}
-          className="rounded-xl border border-default bg-neutral-primary-soft p-5 shadow-sm"
-        >
-          <h2 className="font-semibold text-heading">{template}</h2>
-        </article>
+        <Link key={template} href={`/admin/workspaces/new?template=${template}`} className="no-underline">
+          <article
+            
+            className="rounded-xl border border-default bg-neutral-primary-soft p-5 shadow-sm"
+          >
+            <h2 className="font-semibold text-heading">{template}</h2>
+          </article>
+        </Link>
+
       ))}
     </div>
   );
