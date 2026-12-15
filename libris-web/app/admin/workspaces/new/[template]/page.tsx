@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getTemplate } from "@/lib/templates/service";
-// import { WorkspaceForm } from "@/components/admin/workspaces/WorkspaceForm";
+import { CataloguingForm } from "@/components/admin/forms/cataloguingForm";
 
 type Props = {
   params: Promise<{ template: string }>;
@@ -23,9 +23,7 @@ export default async function TemplatePage({ params }: Props) {
       <h1 className="text-2xl font-semibold">
         {result.data.name}
       </h1>
-      <pre>{JSON.stringify(result.data, null, 2)}</pre>
-
-      {/* <WorkspaceForm template={result.data} /> */}
+      <CataloguingForm key={template} template={result.data} />
     </main>
   );
 }

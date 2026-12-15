@@ -8,5 +8,22 @@ export interface Template {
   resource_class: string;
   ontology: string;
   status: string;
-  sections: any[];
+  sections: TemplateSection[];
+}
+export interface TemplateSection {
+  id: string;
+  label: string;
+  order: number;
+  fields: TemplateField[];
+}
+
+export interface TemplateField {
+  id: string;
+  property: string;
+  label: string;
+  type: string;
+  component: string;
+  required: boolean;
+  multiple: boolean;
+  validation?: { min_length?: number; max_length?: number };
 }
