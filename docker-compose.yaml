@@ -30,7 +30,7 @@ services:
     restart: unless-stopped
   api:
     build:
-      context: ./api
+      context: ./libris-api
     ports:
       - "${API_PORT:-8000}:8000"
     environment:
