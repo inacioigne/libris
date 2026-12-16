@@ -60,9 +60,9 @@ export function CataloguingForm({ template, content, readOnly = false, workspace
   return (
     <form action={content ? (workspaceId ? updateDraft : undefined) : saveDraft} className="space-y-4">
       {!content && <><input type="hidden" name="profile_id" value={template.profile_id} />
-      <input type="hidden" name="profile_version" value={template.profile_version} /></>}
+        <input type="hidden" name="profile_version" value={template.profile_version} /></>}
       {workspaceId && revision !== undefined && <><input type="hidden" name="workspace_id" value={workspaceId} />
-      <input type="hidden" name="revision" value={revision} /></>}
+        <input type="hidden" name="revision" value={revision} /></>}
 
       {sections.map(section => (
         <fieldset key={section.id} className="space-y-4 rounded-xl border border-default p-5">
@@ -74,16 +74,16 @@ export function CataloguingForm({ template, content, readOnly = false, workspace
         </fieldset>
       ))}
 
-      {!content && 
-      <button type="submit" disabled={!fields.every(supported)}
-        className="rounded-lg border border-default px-4 py-2 font-medium disabled:opacity-50 cursor-pointer">
-        Salvar rascunho
-      </button>}
-      {content && workspaceId && !readOnly && 
-      <button type="submit" disabled={!fields.every(supported)}
-        className="rounded-lg border border-default px-4 py-2 font-medium disabled:opacity-50">
-        Salvar rascunho
-      </button>}
+      {!content &&
+        <button type="submit" disabled={!fields.every(supported)}
+          className="rounded-lg border border-default px-4 py-2 font-medium disabled:opacity-50 cursor-pointer">
+          Salvar rascunho
+        </button>}
+      {content && workspaceId && !readOnly &&
+        <button type="submit" disabled={!fields.every(supported)}
+          className="rounded-lg border border-default px-4 py-2 font-medium disabled:opacity-50">
+          Salvar rascunho
+        </button>}
 
     </form>
   );
