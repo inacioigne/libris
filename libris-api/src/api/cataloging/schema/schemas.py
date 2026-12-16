@@ -17,16 +17,71 @@ class ProfileSummary(BaseModel):
 class ProfileList(BaseModel):
     items: list[ProfileSummary]
     
-class Template(BaseModel):
+class TemplateValidation(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    min_length: int | None = None
+    max_length: int | None = None
+
+
+class TemplateLayout(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    columns: int | None = None
+
+
+class TemplateProfile(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
     id: str
-    name: str
     version: str
-    resource_class: str
-    ontology: str
-    status: str
-    profile_id: str
-    profile_version: str
-    sections: list
+
+
+class TemplateField(BaseModel):
+    """A template field; group fields may recursively contain child fields."""
+
+    model_config = ConfigDict(extra="allow")
+
+    id: str | None = None
+    bind: str | None = None
+    property: str | None = None
+    label: str
+    type: str | None = None
+    component: str
+    required: bool | None = None
+    multiple: bool | None = None
+    validation: TemplateValidation | None = None
+    layout: TemplateLayout | None = None
+    fields: list[TemplateField] | None = None
+
+
+class TemplateSection(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    id: str
+    label: str
+    order: int
+    fields: list[TemplateField]
+
+
+class Template(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    id: str
+    version: str
+    name: str | None = None
+    label: str | None = None
+    entity_type: EntityType | None = None
+    resource_class: str | None = None
+    ontology: str | None = None
+    status: str | None = None
+    profile_id: str | None = None
+    profile_version: str | None = None
+    profile: TemplateProfile | None = None
+    schema_version: int | None = None
+    description: str | None = None
+    locale: str | None = None
+    sections: list[TemplateSection]
     
 class ProfileConstraints(BaseModel):
     model_config = ConfigDict(extra="allow")
