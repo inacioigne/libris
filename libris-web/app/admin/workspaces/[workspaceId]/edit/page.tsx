@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { ProfileForm } from "@/components/admin/workspaces/ProfileForm";
-import { formSections } from "@/lib/cataloging-profiles/form";
+import { CataloguingForm } from "@/components/admin/forms/cataloguingForm";
 import { Suspense } from "react";
-import { getCatalogingProfileVersion } from "@/lib/cataloging-profiles/service";
+import { getTemplate } from "@/lib/templates/service";
 import { getWorkspace } from "@/lib/workspaces/service";
 
 type EditProps = { params: Promise<{ workspaceId: string }> };
@@ -18,18 +17,18 @@ async function WorkspaceContent({ params }: EditProps) {
 
   const binding = workspace.data.profiles.find(profile => profile.entity_key === "$");
   if (!binding) return <p>A catalogação não tem um perfil de obra vinculado.</p>;
-  const profile = await getCatalogingProfileVersion(binding.profile_id, binding.profile_version);
-  if (profile.status !== "ok" || profile.data.entity_type !== "work" ||
-      profile.data.id !== binding.profile_id || profile.data.version !== binding.profile_version || !formSections(profile.data.sections)) {
-    return <p>Não foi possível carregar a versão do perfil vinculada à catalogação.</p>;
+  const template = await getTemplate("monograph");
+  if (template.status !== "ok" || template.data.profile_id !== binding.profile_id ||
+      template.data.profile_version !== binding.profile_version) {
+    return <p>Não foi possível carregar o template vinculado à catalogação.</p>;
   }
 
   return (
     <section className="space-y-3 rounded-xl border border-default bg-neutral-primary-soft p-5">
-      <h2 className="text-lg font-semibold">{profile.data.label}</h2>
-      <p>Versão do perfil: {profile.data.version} · Revisão da catalogação: {workspace.data.revision}</p>
-      <ProfileForm key={workspaceId + ":" + workspace.data.revision} sections={profile.data.sections}
-        initial={workspace.data.content} readOnly={workspace.data.state !== "open"} />
+      <h2 className="text-lg font-semibold">{template.data.name}</h2>
+      <p>Template {template.data.id} · Revisão da catalogação: {workspace.data.revision}</p>
+      <CataloguingForm key={workspaceId + ":" + workspace.data.revision} template={template.data}
+        content={workspace.data.content} readOnly={workspace.data.state !== "open"} />
     </section>
   );
 }
