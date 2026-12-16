@@ -1,265 +1,102 @@
 {
+  "schema_version": 2,
   "id": "bibframe-work-default",
-  "label": "Obra — monografia",
-  "locale": "pt-BR",
-  "version": "1.0.0",
-  "ontology": {
-    "version_iri": "http://id.loc.gov/ontologies/bibframe-3-0-1/",
-    "namespace_uri": "http://id.loc.gov/ontologies/bibframe/"
-  },
-  "sections": [
-    {
-      "id": "identification",
-      "label": "Identificação",
-      "fields": [
-        {
-          "id": "title",
-          "ui": {
-            "help": "Informe o título usado para identificar a obra.",
-            "label": "Título preferido da obra",
-            "control": "group"
-          },
-          "fields": [
-            {
-              "id": "main_title",
-              "ui": {
-                "help": "Informe a parte principal do título.",
-                "label": "Título principal",
-                "control": "text"
-              },
-              "max_occurs": 1,
-              "value_type": "literal",
-              "property_uri": "http://id.loc.gov/ontologies/bibframe/mainTitle",
-              "required_on_publish": true
-            },
-            {
-              "id": "subtitle",
-              "ui": {
-                "help": "Informe o subtítulo quando fizer parte do título da obra.",
-                "label": "Subtítulo",
-                "control": "text"
-              },
-              "max_occurs": 1,
-              "value_type": "literal",
-              "property_uri": "http://id.loc.gov/ontologies/bibframe/subtitle",
-              "required_on_publish": false
-            }
-          ],
-          "class_uri": "http://id.loc.gov/ontologies/bibframe/Title",
-          "max_occurs": 1,
-          "value_type": "resource",
-          "property_uri": "http://id.loc.gov/ontologies/bibframe/title",
-          "required_on_publish": true
-        },
-        {
-          "id": "variant_titles",
-          "ui": {
-            "help": "Adicione outras formas pelas quais a obra é conhecida.",
-            "label": "Títulos variantes",
-            "control": "group"
-          },
-          "fields": [
-            {
-              "id": "main_title",
-              "ui": {
-                "help": "Informe a parte principal do título.",
-                "label": "Título principal",
-                "control": "text"
-              },
-              "max_occurs": 1,
-              "value_type": "literal",
-              "property_uri": "http://id.loc.gov/ontologies/bibframe/mainTitle",
-              "required_on_publish": true
-            },
-            {
-              "id": "subtitle",
-              "ui": {
-                "help": "Informe o subtítulo quando fizer parte do título da obra.",
-                "label": "Subtítulo",
-                "control": "text"
-              },
-              "max_occurs": 1,
-              "value_type": "literal",
-              "property_uri": "http://id.loc.gov/ontologies/bibframe/subtitle",
-              "required_on_publish": false
-            }
-          ],
-          "class_uri": "http://id.loc.gov/ontologies/bibframe/VariantTitle",
-          "max_occurs": null,
-          "value_type": "resource",
-          "property_uri": "http://id.loc.gov/ontologies/bibframe/title",
-          "required_on_publish": false
-        }
-      ]
-    },
-    {
-      "id": "responsibility",
-      "label": "Autoria e contribuições",
-      "fields": [
-        {
-          "id": "contributions",
-          "ui": {
-            "help": "Adicione um grupo para cada pessoa ou organização e associe seus papéis.",
-            "label": "Contribuições",
-            "control": "group"
-          },
-          "fields": [
-            {
-              "id": "agent",
-              "ui": {
-                "help": "Selecione a autoridade correspondente ao agente.",
-                "label": "Pessoa ou organização",
-                "control": "autocomplete"
-              },
-              "lookup": {
-                "id": "agent",
-                "kind": "authority"
-              },
-              "class_uri": "http://id.loc.gov/ontologies/bibframe/Agent",
-              "max_occurs": 1,
-              "value_type": "reference",
-              "property_uri": "http://id.loc.gov/ontologies/bibframe/agent",
-              "required_on_publish": true
-            },
-            {
-              "id": "roles",
-              "ui": {
-                "help": "Selecione os papéis exercidos por este agente, como autor ou ilustrador.",
-                "label": "Papéis",
-                "control": "autocomplete"
-              },
-              "lookup": {
-                "id": "loc-relators",
-                "kind": "vocabulary",
-                "scheme_uri": "http://id.loc.gov/vocabulary/relators"
-              },
-              "class_uri": "http://id.loc.gov/ontologies/bibframe/Role",
-              "max_occurs": null,
-              "value_type": "reference",
-              "property_uri": "http://id.loc.gov/ontologies/bibframe/role",
-              "required_on_publish": false
-            }
-          ],
-          "class_uri": "http://id.loc.gov/ontologies/bibframe/Contribution",
-          "max_occurs": null,
-          "value_type": "resource",
-          "property_uri": "http://id.loc.gov/ontologies/bibframe/contribution",
-          "required_on_publish": false
-        }
-      ]
-    },
-    {
-      "id": "content_description",
-      "label": "Descrição do conteúdo",
-      "fields": [
-        {
-          "id": "language",
-          "ui": {
-            "help": "Selecione os idiomas em que o conteúdo da obra está expresso.",
-            "label": "Idiomas do conteúdo",
-            "control": "autocomplete"
-          },
-          "lookup": {
-            "id": "loc-languages",
-            "kind": "vocabulary",
-            "scheme_uri": "http://id.loc.gov/vocabulary/languages"
-          },
-          "class_uri": "http://id.loc.gov/ontologies/bibframe/Language",
-          "max_occurs": null,
-          "value_type": "reference",
-          "property_uri": "http://id.loc.gov/ontologies/bibframe/language",
-          "required_on_publish": false
-        },
-        {
-          "id": "content_types",
-          "ui": {
-            "help": "Selecione como o conteúdo é expresso, por exemplo, texto ou imagem fixa.",
-            "label": "Tipos de conteúdo",
-            "control": "autocomplete"
-          },
-          "lookup": {
-            "id": "loc-content-types",
-            "kind": "vocabulary",
-            "scheme_uri": "http://id.loc.gov/vocabulary/contentTypes"
-          },
-          "class_uri": "http://id.loc.gov/ontologies/bibframe/Content",
-          "max_occurs": null,
-          "value_type": "reference",
-          "property_uri": "http://id.loc.gov/ontologies/bibframe/content",
-          "required_on_publish": false
-        },
-        {
-          "id": "summaries",
-          "ui": {
-            "help": "Adicione uma descrição breve do conteúdo da obra.",
-            "label": "Resumos",
-            "control": "group"
-          },
-          "fields": [
-            {
-              "id": "text",
-              "ui": {
-                "help": "Digite o resumo ou abstract.",
-                "label": "Texto do resumo",
-                "control": "textarea"
-              },
-              "max_occurs": 1,
-              "value_type": "literal",
-              "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
-              "required_on_publish": true
-            }
-          ],
-          "class_uri": "http://id.loc.gov/ontologies/bibframe/Summary",
-          "max_occurs": null,
-          "value_type": "resource",
-          "property_uri": "http://id.loc.gov/ontologies/bibframe/summary",
-          "required_on_publish": false
-        }
-      ]
-    },
-    {
-      "id": "subject_access",
-      "label": "Assuntos e gênero ou forma",
-      "fields": [
-        {
-          "id": "subjects",
-          "ui": {
-            "help": "Selecione termos que descrevem sobre o que é a obra.",
-            "label": "Assuntos",
-            "control": "autocomplete"
-          },
-          "lookup": {
-            "id": "subject",
-            "kind": "authority"
-          },
-          "max_occurs": null,
-          "value_type": "reference",
-          "property_uri": "http://id.loc.gov/ontologies/bibframe/subject",
-          "required_on_publish": false
-        },
-        {
-          "id": "genre_forms",
-          "ui": {
-            "help": "Selecione termos que descrevem o gênero ou a forma da obra, como romances.",
-            "label": "Gênero ou forma",
-            "control": "autocomplete"
-          },
-          "lookup": {
-            "id": "loc-genre-forms",
-            "kind": "vocabulary",
-            "scheme_uri": "http://id.loc.gov/authorities/genreForms"
-          },
-          "class_uri": "http://id.loc.gov/ontologies/bibframe/GenreForm",
-          "max_occurs": null,
-          "value_type": "reference",
-          "property_uri": "http://id.loc.gov/ontologies/bibframe/genreForm",
-          "required_on_publish": false
-        }
-      ]
-    }
-  ],
-  "class_uri": "http://id.loc.gov/ontologies/bibframe/Work",
-  "description": "Perfil básico para descrever uma obra monográfica em BIBFRAME.",
+  "version": "2.0.0",
+  "label": "Obra BIBFRAME",
   "entity_type": "work",
-  "schema_version": 1
+  "class_uri": "http://id.loc.gov/ontologies/bibframe/Work",
+  "status": "published",
+
+  "namespaces": {
+    "bf": "http://id.loc.gov/ontologies/bibframe/",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "dcterms": "http://purl.org/dc/terms/",
+    "skos": "http://www.w3.org/2004/02/skos/core#"
+  },
+
+  "fields": {
+    "title": {
+      "label": "Título",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/title",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Title",
+      "value_type": "resource",
+      "min_occurs_on_publish": 1,
+      "max_occurs": 1,
+
+      "fields": {
+        "main_title": {
+          "label": "Título principal",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/mainTitle",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "max_length": 500,
+            "non_blank": true
+          }
+        },
+
+        "subtitle": {
+          "label": "Subtítulo",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/subtitle",
+          "value_type": "literal",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        }
+      }
+    },
+
+    "language": {
+      "label": "Idioma",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/language",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Language",
+      "value_type": "reference",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "lookup": {
+        "kind": "vocabulary",
+        "id": "loc-languages",
+        "scheme_uri": "http://id.loc.gov/vocabulary/languages"
+      }
+    },
+
+    "contributions": {
+      "label": "Contribuições",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/contribution",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Contribution",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+
+      "fields": {
+        "agent": {
+          "label": "Agente",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/agent",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Agent",
+          "value_type": "reference",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "authority",
+            "id": "agent"
+          }
+        },
+
+        "roles": {
+          "label": "Papéis",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/role",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Role",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": null,
+          "lookup": {
+            "kind": "vocabulary",
+            "id": "loc-relators"
+          }
+        }
+      }
+    }
+  }
 }

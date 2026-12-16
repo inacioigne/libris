@@ -6,8 +6,8 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from api.cataloging.profiles.import_profile import validate_definition
-from api.cataloging.profiles.models import CatalogingProfileVersion
+from api.cataloging.schema.import_profile import validate_definition
+from api.cataloging.schema.models import CatalogingProfileVersion
 from api.cataloging.workspaces.models import Workspace, WorkspaceRevision, WorkspaceRevisionProfile
 from api.cataloging.workspaces.permissions import workspace_not_found, workspace_owner_filter
 from api.cataloging.workspaces.schemas import ValidationIssue, ValidationProfile, WorkspaceValidation

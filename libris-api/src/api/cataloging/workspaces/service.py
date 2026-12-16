@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from sqlalchemy import delete as sql_delete, func, select
 from sqlalchemy.orm import Session, aliased
 from api.cataloging.workspaces.models import Workspace, WorkspaceRevision, WorkspaceRevisionProfile
-from api.cataloging.profiles.models import CatalogingProfile, CatalogingProfileVersion
+from api.cataloging.schema.models import CatalogingProfile, CatalogingProfileVersion
 from api.cataloging.workspaces.permissions import get_owned_workspace, workspace_not_found, workspace_owner_filter
 from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreate, WorkspaceList, WorkspaceSummary
 from api.cataloging.workspaces.publication_queries import records_for_workspace

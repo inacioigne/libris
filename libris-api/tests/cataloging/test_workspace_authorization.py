@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from api.auth import Identity, authenticated_identity, get_jwks_client
-from api.cataloging.profiles.import_profile import import_profile
+from api.cataloging.schema.import_profile import import_profile
 from api.cataloging.works.models import Work
 from api.cataloging.workspaces import service
 from api.cataloging.workspaces.models import (

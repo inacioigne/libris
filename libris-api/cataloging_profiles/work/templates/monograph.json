@@ -1,7 +1,8 @@
 {
-  "id": "work",
-  "name": "Work",
-  "version": 1,
+  "id": "work-monograph",
+  "name": "Monografia",
+  "version": "1.0.0",
+  "entity_type": "work",
   "resource_class": "bf:Work",
   "ontology": "BIBFRAME",
   "status": "published",

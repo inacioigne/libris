@@ -102,8 +102,8 @@ class ProfileVersionTest(unittest.TestCase):
 
     def test_import_and_exact_versions(self):
         from copy import deepcopy
-        from api.cataloging.profiles.import_profile import import_profile
-        from api.cataloging.profiles.models import CatalogingProfile
+        from api.cataloging.schema.import_profile import import_profile
+        from api.cataloging.schema.models import CatalogingProfile
         import_profile(self.session, self.definition)
         import_profile(self.session, deepcopy(self.definition))
         second = deepcopy(self.definition)

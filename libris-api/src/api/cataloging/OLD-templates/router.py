@@ -8,15 +8,15 @@ from pydantic import BaseModel
 
 router = APIRouter(prefix="/cataloging-templates", tags=["cataloging templates"])
 TEMPLATES_DIR = Path(environ.get("LIBRIS_TEMPLATES_DIR", Path(__file__).resolve().parents[4] / "cataloging_profiles" / "work" / "templates"))
-# TEMPLATES_DIR = Path('libris-api/cataloging_profiles/work/templates')
 
-@router.get("", response_model=list[str])
+@router.get("/templates", response_model=list[str])
 def list_templates() -> list[str]:
     print(f"[DEBUG LIST] {TEMPLATES_DIR}")
     return sorted(path.stem for path in TEMPLATES_DIR.glob("*.json") if path.is_file())
 
 
-@router.get("/{template_name}", responses={404: {"description": "Template não encontrado"}})
+@router.get("/templates/{template_name}", 
+            responses={404: {"description": "Template não encontrado"}})
 def get_template(template_name: str) -> Template:
     template_id = template_name.lower()
     

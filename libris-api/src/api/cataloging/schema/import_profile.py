@@ -5,7 +5,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from api.cataloging.profiles.models import CatalogingProfile, CatalogingProfileVersion
+from api.cataloging.schema.models import CatalogingProfile, CatalogingProfileVersion
 from api.database import SessionLocal
 
 

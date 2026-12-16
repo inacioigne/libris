@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Header, Query, Response, status
 from sqlalchemy.orm import Session
 from api.cataloging.workspaces import publication, service, validation
 from api.cataloging.workspaces.schemas import WorkspaceContent, WorkspaceCreate, WorkspaceCreated, WorkspaceList, WorkspaceValidation, WorkspacePublication, PublicationValidationError
-from api.cataloging.templates.router import get_template
+# from api.cataloging.templates.router import get_template
 from api.cataloging.workspaces.schemas import ProfileBinding, WorkspaceFromTemplate
 from api.database import get_session
 from api.users.models import User

@@ -274,7 +274,7 @@ class WorkspaceListIntegrationTest(unittest.TestCase):
         CreateWorkspaceTest.setUp(self)
         del app.dependency_overrides[get_current_user]
         from api.database import engine
-        from api.cataloging.profiles.import_profile import import_profile
+        from api.cataloging.schema.import_profile import import_profile
         from pathlib import Path
         import json
         from sqlalchemy.orm import Session
