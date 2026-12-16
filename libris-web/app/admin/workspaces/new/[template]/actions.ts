@@ -29,7 +29,7 @@ export async function saveDraft(formData: FormData) {
   if (result.status !== "ok") {
     throw new Error("Não foi possível salvar o rascunho. Tente novamente.");
   }
-  redirect(`/admin/workspaces/${encodeURIComponent(result.data.id)}/edit`);
+  redirect(`/admin/workspaces/${encodeURIComponent(result.data.id)}`); 
 }
 
 export async function updateDraft(formData: FormData) {
@@ -47,5 +47,5 @@ export async function updateDraft(formData: FormData) {
   if (result.status !== "ok") {
     throw new Error("Não foi possível salvar o rascunho. Atualize a página e tente novamente.");
   }
-  redirect(`/admin/workspaces/${encodeURIComponent(workspaceId)}/edit`);
+  redirect(`/admin/workspaces/${encodeURIComponent(workspaceId)}`);
 }

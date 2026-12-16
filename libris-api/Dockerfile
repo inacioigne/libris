@@ -8,10 +8,10 @@ COPY pyproject.toml uv.lock README.md ./
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY src ./src
-COPY templates ./templates
+COPY cataloging_profiles ./cataloging_profiles
 RUN uv sync --locked --no-dev
 
-ENV LIBRIS_TEMPLATES_DIR=/app/templates/work
+ENV LIBRIS_TEMPLATES_DIR=/app/cataloging_profiles/work/templates
 ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000
 

@@ -19,7 +19,7 @@ async function WorkspaceContent({ params }: EditProps) {
   if (!binding) return <p>A catalogação não tem um perfil de obra vinculado.</p>;
   const template = await getTemplate("monograph");
   if (template.status !== "ok" || template.data.profile_id !== binding.profile_id ||
-      template.data.profile_version !== binding.profile_version) {
+    template.data.profile_version !== binding.profile_version) {
     return <p>Não foi possível carregar o template vinculado à catalogação.</p>;
   }
 

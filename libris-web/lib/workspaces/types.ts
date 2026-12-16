@@ -12,3 +12,11 @@ export type WorkspaceCreate = {
 export type WorkspaceCreated = {
   id: string;
 };
+
+export type WorkspaceDetail = {
+  id: string;
+  state: string;
+  revision: number;
+  content: Record<string, unknown>;
+  profiles: { entity_key: string; profile_id: string; profile_version: string }[];
+};

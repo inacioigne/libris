@@ -2,7 +2,7 @@ import "server-only";
 
 import { authenticatedApiFetch } from "@/lib/api/client";
 import type { ApiResult } from "@/lib/api/types";
-import type { WorkspaceCreate, WorkspaceCreated } from "./types";
+import type { WorkspaceCreate, WorkspaceCreated, WorkspaceDetail } from "./types";
 
 export type WorkspaceList = {
   items: {
@@ -71,11 +71,5 @@ async function postWorkspace(path: string, payload: WorkspaceCreate | { template
 
 export async function getWorkspace(id: string) {
   if (!uuid.test(id)) return { status: "not_found" } as const;
-  return authenticatedApiFetch<{
-    id: string;
-    state: string;
-    revision: number;
-    content: Record<string, unknown>;
-    profiles: WorkspaceCreate["profiles"];
-  }>(`/bibliographic/workspaces/${id}`);
+  return authenticatedApiFetch<WorkspaceDetail>(`/bibliographic/workspaces/${id}`);
 }

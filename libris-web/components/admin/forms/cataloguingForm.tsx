@@ -81,8 +81,8 @@ export function CataloguingForm({ template, content, readOnly = false, workspace
         </button>}
       {content && workspaceId && !readOnly &&
         <button type="submit" disabled={!fields.every(supported)}
-          className="rounded-lg border border-default px-4 py-2 font-medium disabled:opacity-50">
-          Salvar rascunho
+          className="rounded-lg border border-default px-4 py-2 font-medium disabled:opacity-50 cursor-pointer">
+          Atualizar rascunho
         </button>}
 
     </form>
