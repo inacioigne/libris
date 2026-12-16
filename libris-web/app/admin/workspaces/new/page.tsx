@@ -17,14 +17,14 @@ async function Templates() {
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {templates.map(template => (
         <Link
-          key={template}
-          href={`/admin/workspaces/new/${encodeURIComponent(template)}`}
+          key={`${template.id}@${template.version}`}
+          href={`/admin/workspaces/new/${encodeURIComponent(template.id)}`}
           prefetch={false}
           className="rounded-xl border border-default bg-neutral-primary-soft
                    p-5 text-left font-semibold capitalize shadow-sm
                    hover:shadow-md"
         >
-          {template}
+          {template.label ?? template.name ?? template.id}
         </Link>
       ))}
     </div>

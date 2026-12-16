@@ -1,9 +1,19 @@
-export type TemplateList = string[];
+export type TemplateList = TemplateSummary[];
+
+export interface TemplateSummary {
+  id: string;
+  name?: string | null;
+  label?: string | null;
+  version: string;
+  entity_type?: "work" | "instance" | "item" | null;
+  description?: string | null;
+}
 
 
 export interface Template {
   id: string;
-  name: string;
+  name?: string | null;
+  label?: string | null;
   version: string;
   resource_class: string;
   ontology: string;

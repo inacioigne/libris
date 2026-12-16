@@ -71,8 +71,10 @@ def _field_has_bind(field: TemplateField) -> bool:
     return field.bind is not None or any(_field_has_bind(child) for child in field.fields or [])
 
 
-def validate_template_profile_compatibility(template: Template, profile: Profile) -> None:
+def validate_template_profile_compatibility(template: Template, profile: Profile | dict) -> None:
     """Require every declared template bind to resolve in the profile field tree."""
+    if isinstance(profile, dict):
+        profile = Profile.model_validate(profile)
     for section in template.sections:
         for field in section.fields:
             _validate_field(profile, field)

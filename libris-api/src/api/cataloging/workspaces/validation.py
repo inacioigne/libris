@@ -42,6 +42,24 @@ def _fields(fields: list[dict], content: dict, path: str, issues: list[Validatio
                 issues.append(ValidationIssue(code='type', message='Esperado um texto.', field=item_path))
 
 
+def _profile_sections(definition: dict) -> list[dict]:
+    """Expose both historical section profiles and current field-tree profiles to validation."""
+    if isinstance(definition.get('sections'), list):
+        return definition['sections']
+
+    def convert(fields: dict) -> list[dict]:
+        converted = []
+        for field_id, field in fields.items():
+            entry = {'id': field_id, **field,
+                     'required_on_publish': field.get('min_occurs_on_publish', 0) > 0}
+            if isinstance(field.get('fields'), dict):
+                entry['fields'] = convert(field['fields'])
+            converted.append(entry)
+        return converted
+
+    return [{'id': 'profile-fields', 'fields': convert(definition.get('fields', {}))}]
+
+
 def validate_snapshot(session: Session, workspace_id: UUID, user_id: UUID) -> tuple[WorkspaceValidation, dict]:
     # Uma única consulta fixa a revisão, o conteúdo e todos os vínculos no mesmo snapshot.
     rows = session.execute(
@@ -77,7 +95,7 @@ def validate_snapshot(session: Session, workspace_id: UUID, user_id: UUID) -> tu
         if not isinstance(entity, dict):
             issues.append(ValidationIssue(code='type', message='Esperado um objeto.', field=path or '/'))
             continue
-        for section in definition['sections']:
+        for section in _profile_sections(definition):
             _fields(section['fields'], entity, path, issues)
     return WorkspaceValidation(workspace_id=workspace_id, revision=rows[0].revision_no,
                                profiles=profiles, valid=not issues, errors=issues, warnings=[]), rows[0].content

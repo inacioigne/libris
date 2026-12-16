@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from api.cataloging.schema.models import CatalogingProfile, CatalogingProfileVersion
 from api.database import SessionLocal
+from api.cataloging.schema.files import PROFILES_DIR, version_key
 
 
 def validate_definition(definition: object) -> dict:
@@ -19,8 +20,10 @@ def validate_definition(definition: object) -> dict:
         raise ValueError("entity_type inválido")
     if type(definition.get("schema_version")) is not int or definition["schema_version"] < 1:
         raise ValueError("schema_version inválida")
-    if not isinstance(definition.get("sections"), list):
-        raise ValueError("sections deve ser uma lista")
+    # O contrato atual representa os campos como uma árvore indexada por ID;
+    # versões antigas usavam sections/fields como listas.
+    if not isinstance(definition.get("fields"), dict) and not isinstance(definition.get("sections"), list):
+        raise ValueError("fields deve ser um objeto ou sections deve ser uma lista")
 
     def fields(items: object) -> None:
         if not isinstance(items, list):
@@ -37,10 +40,21 @@ def validate_definition(definition: object) -> dict:
             if "required_on_publish" in field and type(field["required_on_publish"]) is not bool:
                 raise ValueError("required_on_publish deve ser booleano")
 
-    for section in definition["sections"]:
-        if not isinstance(section, dict) or not isinstance(section.get("id"), str) or not section["id"].strip():
-            raise ValueError("Seção deve ter id textual não vazio")
-        fields(section.get("fields"))
+    if isinstance(definition.get("sections"), list):
+        for section in definition["sections"]:
+            if not isinstance(section, dict) or not isinstance(section.get("id"), str) or not section["id"].strip():
+                raise ValueError("Seção deve ter id textual não vazio")
+            fields(section.get("fields"))
+    else:
+        def field_tree(items: object) -> None:
+            if not isinstance(items, dict):
+                raise ValueError("fields deve ser um objeto")
+            for field_id, field in items.items():
+                if not isinstance(field_id, str) or not field_id.strip() or not isinstance(field, dict):
+                    raise ValueError("Campo deve ter identificador e definição válidos")
+                if "fields" in field:
+                    field_tree(field["fields"])
+        field_tree(definition["fields"])
     return definition
 
 
@@ -58,24 +72,31 @@ def import_profile(session: Session, definition: object) -> None:
     if existing is not None:
         if existing.definition != definition:
             raise ValueError("A versão existente possui uma definição diferente")
-        profile.recommended_version = version
+        if profile.recommended_version is None or version_key(version) > version_key(profile.recommended_version):
+            profile.recommended_version = version
         return
     session.add(CatalogingProfileVersion(profile_id=profile_id, version=version, definition=definition))
     session.flush()
-    profile.recommended_version = version
+    if profile.recommended_version is None or version_key(version) > version_key(profile.recommended_version):
+        profile.recommended_version = version
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("file", type=Path)
+    parser.add_argument("path", type=Path, help="Arquivo JSON ou diretório de profiles versionados")
     args = parser.parse_args()
     try:
-        definition = json.loads(args.file.read_text(encoding="utf-8"))
+        files = sorted(args.path.rglob("*.json")) if args.path.is_dir() else [args.path]
+        if args.path.is_dir() and not files and args.path.name == "profiles":
+            files = sorted(PROFILES_DIR.rglob("*.json"))
+        if not files:
+            raise ValueError("Nenhuma definição JSON encontrada")
         with SessionLocal.begin() as session:
-            import_profile(session, definition)
+            for file in files:
+                import_profile(session, json.loads(file.read_text(encoding="utf-8")))
     except (ValueError, OSError) as exc:
         parser.exit(1, f"Erro ao importar perfil: {exc}\n")
-    print(f"Perfil {definition['id']} versão {definition['version']} importado.")
+    print(f"{len(files)} definição(ões) de perfil importada(s).")
 
 
 if __name__ == "__main__":
