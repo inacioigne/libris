@@ -80,7 +80,7 @@ export function CataloguingForm({ template }: { template: Template }) {
         className="rounded-lg border border-default px-4 py-2 font-medium disabled:opacity-50">
         Validar campos
       </button>
-      
+
     </form>
   );
 }

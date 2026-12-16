@@ -5,6 +5,8 @@
   "resource_class": "bf:Work",
   "ontology": "BIBFRAME",
   "status": "published",
+  "profile_id": "bibframe-work-default",
+  "profile_version": "1.0.0",
   "sections": [
     {
       "id": "title",

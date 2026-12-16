@@ -7,4 +7,6 @@ class Template(BaseModel):
     resource_class: str
     ontology: str
     status: str
+    profile_id: str
+    profile_version: str
     sections: list

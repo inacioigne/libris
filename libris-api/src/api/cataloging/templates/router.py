@@ -9,10 +9,6 @@ from pydantic import BaseModel
 router = APIRouter(prefix="/cataloging-templates", tags=["cataloging templates"])
 TEMPLATES_DIR = Path(environ.get("LIBRIS_TEMPLATES_DIR", Path(__file__).resolve().parents[4] / "templates" / "work"))
 
-
-
-
-
 @router.get("", response_model=list[str])
 def list_templates() -> list[str]:
     return sorted(path.stem for path in TEMPLATES_DIR.glob("*.json") if path.is_file())
@@ -25,6 +21,7 @@ def get_template(template_name: str) -> Template:
         raise HTTPException(status_code=404, detail="template_not_found")
     try:
         definition = (TEMPLATES_DIR / f"{template_id}.json").read_text(encoding="utf-8")
+        # print(f"[DEBUG] {definition}")
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="template_not_found")
     return Template.model_validate_json(definition)

@@ -24,6 +24,7 @@ export default async function TemplatePage({ params }: Props) {
         {result.data.name}
       </h1>
       <CataloguingForm key={template} template={result.data} />
+      <pre>{JSON.stringify(result.data, null, 2)}</pre>
     </main>
   );
 }
