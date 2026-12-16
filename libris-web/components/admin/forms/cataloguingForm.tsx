@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { saveDraft } from "@/app/admin/workspaces/new/[template]/actions";
 import type { Template, TemplateField } from "@/lib/templates/types";
 
 function TextField({ field }: { field: TemplateField }) {
@@ -20,7 +21,6 @@ function TextField({ field }: { field: TemplateField }) {
             <Control
               className="block w-full rounded-lg border border-default p-2"
               name={field.id}
-              required={field.required && index === 0}
               minLength={field.validation?.min_length}
               maxLength={field.validation?.max_length}
             />
@@ -49,18 +49,14 @@ function supported(field: TemplateField) {
 }
 
 export function CataloguingForm({ template }: { template: Template }) {
-  const [validated, setValidated] = useState(false);
   const sections = [...template.sections].sort((a, b) => a.order - b.order);
   const fields = sections.flatMap(section => section.fields);
   if (!fields.length) return <p>Este template não possui campos.</p>;
 
   return (
-    <form className="space-y-4" onChange={() => setValidated(false)}
-      onClick={event => { if (event.target instanceof HTMLButtonElement) setValidated(false); }}
-      onSubmit={event => {
-        event.preventDefault();
-        setValidated(true);
-      }}>
+    <form action={saveDraft} className="space-y-4">
+      <input type="hidden" name="profile_id" value={template.profile_id} />
+      <input type="hidden" name="profile_version" value={template.profile_version} />
 
       {sections.map(section => (
         <fieldset key={section.id} className="space-y-4 rounded-xl border border-default p-5">
@@ -72,13 +68,9 @@ export function CataloguingForm({ template }: { template: Template }) {
         </fieldset>
       ))}
 
-      <p role="status">
-        {validated && "Campos validados. "}Os dados não serão salvos.
-      </p>
-
       <button type="submit" disabled={!fields.every(supported)}
         className="rounded-lg border border-default px-4 py-2 font-medium disabled:opacity-50">
-        Validar campos
+        Salvar rascunho
       </button>
 
     </form>

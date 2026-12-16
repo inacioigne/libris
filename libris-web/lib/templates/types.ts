@@ -8,6 +8,8 @@ export interface Template {
   resource_class: string;
   ontology: string;
   status: string;
+  profile_id: string;
+  profile_version: string;
   sections: TemplateSection[];
 }
 export interface TemplateSection {
