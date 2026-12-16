@@ -46,6 +46,14 @@ export async function createWorkspace(payload: WorkspaceCreate): Promise<ApiResu
   return postWorkspace("/bibliographic/workspaces", payload);
 }
 
+export async function updateWorkspace(id: string, revision: number, payload: WorkspaceCreate["content"]): Promise<ApiResult<void>> {
+  return authenticatedApiFetch<void>(`/bibliographic/workspaces/${id}`, {
+    method: "PUT",
+    headers: { "If-Match": `"${revision}"` },
+    json: payload,
+  });
+}
+
 async function postWorkspace(path: string, payload: WorkspaceCreate | { template_id: string }): Promise<ApiResult<WorkspaceCreated>> {
   const result = await authenticatedApiFetch<unknown>(path, {
     method: "POST",

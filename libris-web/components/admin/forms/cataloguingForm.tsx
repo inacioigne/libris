@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { saveDraft } from "@/app/admin/workspaces/new/[template]/actions";
+import { saveDraft, updateDraft } from "@/app/admin/workspaces/new/[template]/actions";
 import type { Template, TemplateField } from "@/lib/templates/types";
 
 function TextField({ field, value, readOnly }: { field: TemplateField; value?: string; readOnly?: boolean }) {
@@ -50,17 +50,19 @@ function supported(field: TemplateField) {
   return field.type === "string" && ["input", "textarea"].includes(field.component);
 }
 
-export function CataloguingForm({ template, content, readOnly = false }: {
-  template: Template; content?: Record<string, unknown>; readOnly?: boolean;
+export function CataloguingForm({ template, content, readOnly = false, workspaceId, revision }: {
+  template: Template; content?: Record<string, unknown>; readOnly?: boolean; workspaceId?: string; revision?: number;
 }) {
   const sections = [...template.sections].sort((a, b) => a.order - b.order);
   const fields = sections.flatMap(section => section.fields);
   if (!fields.length) return <p>Este template não possui campos.</p>;
 
   return (
-    <form action={content ? undefined : saveDraft} className="space-y-4">
+    <form action={content ? (workspaceId ? updateDraft : undefined) : saveDraft} className="space-y-4">
       {!content && <><input type="hidden" name="profile_id" value={template.profile_id} />
       <input type="hidden" name="profile_version" value={template.profile_version} /></>}
+      {workspaceId && revision !== undefined && <><input type="hidden" name="workspace_id" value={workspaceId} />
+      <input type="hidden" name="revision" value={revision} /></>}
 
       {sections.map(section => (
         <fieldset key={section.id} className="space-y-4 rounded-xl border border-default p-5">
@@ -73,6 +75,10 @@ export function CataloguingForm({ template, content, readOnly = false }: {
       ))}
 
       {!content && <button type="submit" disabled={!fields.every(supported)}
+        className="rounded-lg border border-default px-4 py-2 font-medium disabled:opacity-50">
+        Salvar rascunho
+      </button>}
+      {content && workspaceId && !readOnly && <button type="submit" disabled={!fields.every(supported)}
         className="rounded-lg border border-default px-4 py-2 font-medium disabled:opacity-50">
         Salvar rascunho
       </button>}

@@ -28,7 +28,8 @@ async function WorkspaceContent({ params }: EditProps) {
       <h2 className="text-lg font-semibold">{template.data.name}</h2>
       <p>Template {template.data.id} · Revisão da catalogação: {workspace.data.revision}</p>
       <CataloguingForm key={workspaceId + ":" + workspace.data.revision} template={template.data}
-        content={workspace.data.content} readOnly={workspace.data.state !== "open"} />
+        content={workspace.data.content} workspaceId={workspaceId} revision={workspace.data.revision}
+        readOnly={workspace.data.state !== "open"} />
     </section>
   );
 }
