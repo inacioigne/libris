@@ -4,7 +4,7 @@ export type TemplateList = string[];
 export interface Template {
   id: string;
   name: string;
-  version: number;
+  version: string;
   resource_class: string;
   ontology: string;
   status: string;
@@ -21,6 +21,7 @@ export interface TemplateSection {
 
 export interface TemplateField {
   id: string;
+  bind?: string;
   property: string;
   label: string;
   type: string;
@@ -28,4 +29,5 @@ export interface TemplateField {
   required: boolean;
   multiple: boolean;
   validation?: { min_length?: number; max_length?: number };
+  fields?: TemplateField[];
 }

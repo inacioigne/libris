@@ -16,6 +16,7 @@
       "fields": [
         {
           "id": "mainTitle",
+          "bind": "/title/main_title",
           "property": "bf:title",
           "label": "Título principal",
           "type": "string",
@@ -29,6 +30,7 @@
         },
         {
           "id": "subtitle",
+          "bind": "/title/subtitle",
           "property": "bf:subtitle",
           "label": "Subtítulo",
           "type": "string",

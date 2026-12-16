@@ -1,6 +1,4 @@
-# from profile import Profile
-from typing import Any
-from os import environ, listdir
+from os import environ
 from pathlib import Path
 
 # from api.cataloging.templates.schemas import Template
@@ -10,6 +8,11 @@ from sqlalchemy.orm import Session
 
 from api.cataloging.schema.models import CatalogingProfile, CatalogingProfileVersion
 from api.cataloging.schema.schemas import EntityType, ProfileList, ProfileSummary, Template, Profile
+from api.cataloging.schema.compatibility import (
+    TemplateProfileCompatibilityError,
+    template_has_binds,
+    validate_template_profile_compatibility,
+)
 from api.database import get_session
 
 router = APIRouter(prefix="/schema", tags=["cataloging schemas"])
@@ -83,4 +86,32 @@ def get_template(template_name: str) -> Template:
     if template_path is None:
         raise HTTPException(status_code=404, detail="template_not_found")
     definition = template_path.read_text(encoding="utf-8")
-    return Template.model_validate_json(definition)
+    template = Template.model_validate_json(definition)
+
+    if template_has_binds(template):
+        profile_ref = template.profile
+        if profile_ref and (
+            (template.profile_id is not None and template.profile_id != profile_ref.id)
+            or (template.profile_version is not None and template.profile_version != profile_ref.version)
+        ):
+            raise HTTPException(status_code=500, detail="template_profile_reference_mismatch")
+        profile_id = profile_ref.id if profile_ref else template.profile_id
+        profile_version = profile_ref.version if profile_ref else template.profile_version
+        if not profile_id or not profile_version:
+            raise HTTPException(status_code=500, detail="template_profile_reference_missing")
+        if any(part in {".", ".."} or "/" in part or "\\" in part for part in (profile_id, profile_version)):
+            raise HTTPException(status_code=500, detail="template_profile_reference_invalid")
+
+        profile_path = PROFILES_DIR / profile_id / f"{profile_version}.json"
+        if not profile_path.is_file():
+            raise HTTPException(status_code=500, detail="template_profile_not_found")
+
+        profile = Profile.model_validate_json(profile_path.read_text(encoding="utf-8"))
+        if (profile.id, profile.version) != (profile_id, profile_version):
+            raise HTTPException(status_code=500, detail="template_profile_version_mismatch")
+        try:
+            validate_template_profile_compatibility(template, profile)
+        except TemplateProfileCompatibilityError as error:
+            raise HTTPException(status_code=500, detail=f"template_profile_incompatible: {error}") from error
+
+    return template
