@@ -63,21 +63,20 @@ export function CatalogingForm({ template, form, content, readOnly = false, work
   }
 
   async function submit(values: Record<string, unknown>) {
-    
 
-    const data = new FormData(); 
+
+    const data = new FormData();
     data.set("content_json", JSON.stringify(serialized(form, values)));
-    
 
-    if (!content) 
-      { 
-        data.set("profile_id", form.profile_id); 
-        data.set("profile_version", form.profile_version); 
-        data.set("template_id", template.id); 
-        data.set("template_version", template.version); 
-        
-        await saveDraft(data); 
-      }
+
+    if (!content) {
+      data.set("profile_id", form.profile_id);
+      data.set("profile_version", form.profile_version);
+      data.set("template_id", template.id);
+      data.set("template_version", template.version);
+
+      await saveDraft(data);
+    }
     else if (workspaceId && revision !== undefined) { data.set("workspace_id", workspaceId); data.set("revision", String(revision)); await updateDraft(data); }
   }
 
@@ -97,9 +96,17 @@ export function CatalogingForm({ template, form, content, readOnly = false, work
             disabled={methods.formState.isSubmitting || fields.some(f => !f.path)}
             className="rounded-lg border border-default px-4 py-2 font-medium disabled:opacity-50 cursor-pointer">
             {content ? "Atualizar rascunho" : "Salvar rascunho"}
-
           </button>
-          {workspaceId && revision !== undefined && <><button type="button" onClick={() => void runWorkspaceAction(validateDraft, "validation")} className="rounded-lg border border-default px-4 py-2 font-medium">Validar catalogação</button><button type="button" onClick={() => void runWorkspaceAction(publishDraft, "publication")} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white">Publicar obra</button></>}</div>}
+          {
+            workspaceId && revision !== undefined &&
+            <>
+              <button
+                type="button"
+                onClick={() => void runWorkspaceAction(validateDraft, "validation")}
+                className="rounded-lg border border-default px-4 py-2 font-medium">
+                Validar catalogação
+              </button>
+              <button type="button" onClick={() => void runWorkspaceAction(publishDraft, "publication")} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white">Publicar obra</button></>}</div>}
       {feedback && <div role="status" className="space-y-2 rounded-lg border border-default p-3"><p>{feedback.message}</p>{feedback.issues?.map((issue, index) => <p key={`${issue.field}:${index}`} className="text-sm"><strong>{issue.field || "Catalogação"}:</strong> {issue.message}</p>)}</div>}
     </form>
   </FormProvider>;
