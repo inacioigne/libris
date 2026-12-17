@@ -1,0 +1,92 @@
+{
+  "schema_version": 2,
+  "id": "organization-quick",
+  "version": "1.0.0",
+  "label": "Organização — cadastro rápido",
+  "description": "Cadastro compacto de organização, permitindo registro somente com o nome autorizado.",
+  "entity_type": "agent",
+  "locale": "pt-BR",
+  "status": "published",
+  "profile": {
+    "id": "agent-organization",
+    "version": "1.0.0"
+  },
+  "sections": [
+    {
+      "id": "identification",
+      "label": "Identificação",
+      "order": 1,
+      "fields": [
+        {
+          "bind": "/preferred_label",
+          "component": "text",
+          "label": "Nome autorizado",
+          "layout": {
+            "columns": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "abbreviations",
+      "label": "Siglas e formas abreviadas",
+      "order": 2,
+      "fields": [
+        {
+          "bind": "/labels",
+          "component": "group",
+          "label": "Forma variante",
+          "add_label": "Adicionar forma variante",
+          "fields": [
+            {
+              "bind": "label",
+              "component": "text",
+              "label": "Nome ou forma variante"
+            },
+            {
+              "bind": "label_type",
+              "component": "select",
+              "label": "Tipo",
+              "options": [
+                "abbreviated",
+                "variant",
+                "alternative"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "identifiers",
+      "label": "Identificadores",
+      "order": 3,
+      "fields": [
+        {
+          "bind": "/identifiers",
+          "component": "group",
+          "label": "Identificador",
+          "add_label": "Adicionar identificador",
+          "fields": [
+            {
+              "bind": "scheme",
+              "component": "select",
+              "label": "Esquema",
+              "options": [
+                "ror",
+                "viaf",
+                "isni",
+                "wikidata"
+              ]
+            },
+            {
+              "bind": "value",
+              "component": "text",
+              "label": "Identificador"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

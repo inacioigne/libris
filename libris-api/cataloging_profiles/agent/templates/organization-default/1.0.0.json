@@ -1,0 +1,190 @@
+{
+  "schema_version": 2,
+  "id": "organization-default",
+  "version": "1.0.0",
+  "label": "Organização — cadastro completo",
+  "description": "Cadastro completo de organização com formas variantes, informações institucionais e identificadores.",
+  "entity_type": "agent",
+  "locale": "pt-BR",
+  "status": "published",
+  "profile": {
+    "id": "agent-organization",
+    "version": "1.0.0"
+  },
+  "sections": [
+    {
+      "id": "identification",
+      "label": "Identificação",
+      "order": 1,
+      "fields": [
+        {
+          "bind": "/preferred_label",
+          "component": "text",
+          "label": "Nome autorizado",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/sort_label",
+          "component": "text",
+          "label": "Nome para ordenação",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/content/organization_type",
+          "component": "text",
+          "label": "Tipo de organização",
+          "layout": {
+            "columns": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "variant_names",
+      "label": "Formas variantes e siglas",
+      "order": 2,
+      "fields": [
+        {
+          "bind": "/labels",
+          "component": "group",
+          "label": "Forma variante",
+          "add_label": "Adicionar forma variante",
+          "fields": [
+            {
+              "bind": "label",
+              "component": "text",
+              "label": "Nome ou forma variante"
+            },
+            {
+              "bind": "label_type",
+              "component": "select",
+              "label": "Tipo",
+              "options": [
+                "variant",
+                "alternative",
+                "abbreviated"
+              ],
+              "help": "Use o tipo abbreviated para registrar uma sigla."
+            },
+            {
+              "bind": "language",
+              "component": "text",
+              "label": "Idioma"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "institutional_info",
+      "label": "Informações institucionais",
+      "order": 3,
+      "fields": [
+        {
+          "bind": "/content/foundation_date",
+          "component": "text",
+          "label": "Data de fundação",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/content/dissolution_date",
+          "component": "text",
+          "label": "Data de encerramento",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/content/locality",
+          "component": "text",
+          "label": "Localidade",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/content/country",
+          "component": "text",
+          "label": "País",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/content/website",
+          "component": "text",
+          "label": "Endereço eletrônico",
+          "layout": {
+            "columns": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "identifiers",
+      "label": "Identificadores externos",
+      "order": 4,
+      "fields": [
+        {
+          "bind": "/identifiers",
+          "component": "group",
+          "label": "Identificador",
+          "add_label": "Adicionar identificador",
+          "fields": [
+            {
+              "bind": "scheme",
+              "component": "select",
+              "label": "Esquema",
+              "options": [
+                "ror",
+                "viaf",
+                "isni",
+                "lccn",
+                "wikidata"
+              ]
+            },
+            {
+              "bind": "value",
+              "component": "text",
+              "label": "Identificador"
+            },
+            {
+              "bind": "uri",
+              "component": "text",
+              "label": "URI"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "notes_sources",
+      "label": "Notas e fontes",
+      "order": 5,
+      "fields": [
+        {
+          "bind": "/content/historical_note",
+          "component": "textarea",
+          "label": "Nota histórica",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/content/sources",
+          "component": "text",
+          "label": "Fontes consultadas",
+          "layout": {
+            "columns": 12
+          }
+        }
+      ]
+    }
+  ]
+}

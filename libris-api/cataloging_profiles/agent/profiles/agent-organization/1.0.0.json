@@ -1,0 +1,183 @@
+{
+  "schema_version": 2,
+  "id": "agent-organization",
+  "version": "1.0.0",
+  "label": "Organização",
+  "entity_type": "agent",
+  "class_uri": "http://id.loc.gov/ontologies/bibframe/Organization",
+  "status": "published",
+  "namespaces": {
+    "bf": "http://id.loc.gov/ontologies/bibframe/",
+    "madsrdf": "http://www.loc.gov/mads/rdf/v1#",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
+    "schema": "https://schema.org/",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "dcterms": "http://purl.org/dc/terms/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "libris": "urn:libris:cataloging:"
+  },
+  "fields": {
+    "preferred_label": {
+      "label": "Nome autorizado",
+      "property_uri": "http://www.w3.org/2004/02/skos/core#prefLabel",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 1,
+      "max_occurs": 1,
+      "constraints": {
+        "non_blank": true,
+        "min_length": 1
+      }
+    },
+    "sort_label": {
+      "label": "Nome para ordenação",
+      "property_uri": "urn:libris:cataloging:sortLabel",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 0,
+      "max_occurs": 1
+    },
+    "labels": {
+      "label": "Formas variantes do nome",
+      "property_uri": "urn:libris:cataloging:labels",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Nome ou forma variante",
+          "property_uri": "http://www.w3.org/2004/02/skos/core#altLabel",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1
+        },
+        "label_type": {
+          "label": "Tipo da forma variante",
+          "property_uri": "urn:libris:cataloging:labelType",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1
+        },
+        "language": {
+          "label": "Idioma da forma variante",
+          "property_uri": "urn:libris:cataloging:language",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        }
+      },
+      "class_uri": "http://www.loc.gov/mads/rdf/v1#Variant"
+    },
+    "identifiers": {
+      "label": "Identificadores externos",
+      "property_uri": "urn:libris:cataloging:identifiers",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "scheme": {
+          "label": "Esquema",
+          "property_uri": "urn:libris:cataloging:identifierScheme",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1
+        },
+        "value": {
+          "label": "Valor do identificador",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/identifierValue",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1
+        },
+        "uri": {
+          "label": "URI do identificador",
+          "property_uri": "urn:libris:cataloging:identifierUri",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#anyURI",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        }
+      },
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Identifier"
+    },
+    "content": {
+      "label": "Dados institucionais",
+      "property_uri": "urn:libris:cataloging:content",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": 1,
+      "fields": {
+        "organization_type": {
+          "label": "Tipo de organização",
+          "property_uri": "urn:libris:cataloging:organizationTypeText",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "foundation_date": {
+          "label": "Data de fundação",
+          "property_uri": "urn:libris:cataloging:foundationDate",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "dissolution_date": {
+          "label": "Data de encerramento",
+          "property_uri": "urn:libris:cataloging:dissolutionDate",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "locality": {
+          "label": "Localidade",
+          "property_uri": "urn:libris:cataloging:localityText",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "country": {
+          "label": "País",
+          "property_uri": "urn:libris:cataloging:countryText",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "website": {
+          "label": "Endereço eletrônico",
+          "property_uri": "https://schema.org/url",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#anyURI",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "historical_note": {
+          "label": "Nota histórica",
+          "property_uri": "http://purl.org/dc/terms/description",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "sources": {
+          "label": "Fontes consultadas",
+          "property_uri": "http://purl.org/dc/terms/source",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": null
+        }
+      }
+    }
+  }
+}

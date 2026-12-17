@@ -1,0 +1,78 @@
+{
+  "schema_version": 2,
+  "id": "person-quick",
+  "version": "1.0.0",
+  "label": "Pessoa — cadastro rápido",
+  "description": "Cadastro compacto de pessoa, permitindo registro somente com o nome autorizado.",
+  "entity_type": "agent",
+  "locale": "pt-BR",
+  "status": "published",
+  "profile": {
+    "id": "agent-person",
+    "version": "1.0.0"
+  },
+  "sections": [
+    {
+      "id": "identification",
+      "label": "Identificação",
+      "order": 1,
+      "fields": [
+        {
+          "bind": "/preferred_label",
+          "component": "text",
+          "label": "Nome autorizado",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/content/birth_date",
+          "component": "text",
+          "label": "Data de nascimento",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/content/death_date",
+          "component": "text",
+          "label": "Data de falecimento",
+          "layout": {
+            "columns": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "identifiers",
+      "label": "Identificadores",
+      "order": 2,
+      "fields": [
+        {
+          "bind": "/identifiers",
+          "component": "group",
+          "label": "Identificador",
+          "add_label": "Adicionar identificador",
+          "fields": [
+            {
+              "bind": "scheme",
+              "component": "select",
+              "label": "Esquema",
+              "options": [
+                "orcid",
+                "lattes",
+                "viaf",
+                "isni"
+              ]
+            },
+            {
+              "bind": "value",
+              "component": "text",
+              "label": "Identificador"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

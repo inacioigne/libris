@@ -1,0 +1,221 @@
+{
+  "schema_version": 2,
+  "id": "person-default",
+  "version": "1.0.0",
+  "label": "Pessoa — cadastro completo",
+  "description": "Cadastro completo de pessoa com identificação, dados biográficos, formas variantes e identificadores.",
+  "entity_type": "agent",
+  "locale": "pt-BR",
+  "status": "published",
+  "profile": {
+    "id": "agent-person",
+    "version": "1.0.0"
+  },
+  "sections": [
+    {
+      "id": "identification",
+      "label": "Identificação",
+      "order": 1,
+      "fields": [
+        {
+          "bind": "/preferred_label",
+          "component": "text",
+          "label": "Nome autorizado",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/sort_label",
+          "component": "text",
+          "label": "Nome para ordenação",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/content/given_name",
+          "component": "text",
+          "label": "Prenomes",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/content/family_name",
+          "component": "text",
+          "label": "Sobrenome",
+          "layout": {
+            "columns": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "biography",
+      "label": "Informações biográficas",
+      "order": 2,
+      "fields": [
+        {
+          "bind": "/content/birth_date",
+          "component": "text",
+          "label": "Data de nascimento",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/content/death_date",
+          "component": "text",
+          "label": "Data de falecimento",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/content/birth_place",
+          "component": "text",
+          "label": "Local de nascimento",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/content/death_place",
+          "component": "text",
+          "label": "Local de falecimento",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/content/nationality",
+          "component": "text",
+          "label": "Nacionalidade",
+          "layout": {
+            "columns": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "variant_names",
+      "label": "Formas variantes",
+      "order": 3,
+      "fields": [
+        {
+          "bind": "/labels",
+          "component": "group",
+          "label": "Forma variante",
+          "add_label": "Adicionar forma variante",
+          "fields": [
+            {
+              "bind": "label",
+              "component": "text",
+              "label": "Nome ou forma variante"
+            },
+            {
+              "bind": "label_type",
+              "component": "select",
+              "label": "Tipo",
+              "options": [
+                "variant",
+                "alternative",
+                "abbreviated"
+              ]
+            },
+            {
+              "bind": "language",
+              "component": "text",
+              "label": "Idioma"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "identifiers",
+      "label": "Identificadores externos",
+      "order": 4,
+      "fields": [
+        {
+          "bind": "/identifiers",
+          "component": "group",
+          "label": "Identificador",
+          "add_label": "Adicionar identificador",
+          "fields": [
+            {
+              "bind": "scheme",
+              "component": "select",
+              "label": "Esquema",
+              "options": [
+                "orcid",
+                "lattes",
+                "viaf",
+                "isni",
+                "lccn",
+                "wikidata"
+              ]
+            },
+            {
+              "bind": "value",
+              "component": "text",
+              "label": "Identificador"
+            },
+            {
+              "bind": "uri",
+              "component": "text",
+              "label": "URI"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "professional_activity",
+      "label": "Atuação profissional",
+      "order": 5,
+      "fields": [
+        {
+          "bind": "/content/occupation",
+          "component": "text",
+          "label": "Ocupação",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/content/affiliation",
+          "component": "text",
+          "label": "Afiliação institucional",
+          "layout": {
+            "columns": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "notes_sources",
+      "label": "Notas e fontes",
+      "order": 6,
+      "fields": [
+        {
+          "bind": "/content/biographical_note",
+          "component": "textarea",
+          "label": "Nota biográfica",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/content/sources",
+          "component": "text",
+          "label": "Fontes consultadas",
+          "layout": {
+            "columns": 12
+          }
+        }
+      ]
+    }
+  ]
+}
