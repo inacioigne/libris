@@ -6,6 +6,7 @@ import { getTemplate } from "@/lib/templates/service";
 import { getProfileVersion } from "@/lib/profiles/service";
 import { resolveTemplate } from "@/lib/templates/resolve";
 import { getWorkspace } from "@/lib/workspaces/service";
+import { ValidateWorkspaceButton } from "@/components/admin/workspaces/ValidateWorkspaceButton";
 
 type PageProps = { params: Promise<{ workspaceId: string }> };
 const stateLabels: Record<string, string> = { open: "Em edição", published: "Publicado" };
@@ -57,12 +58,12 @@ async function WorkspaceDetails({ params }: PageProps) {
           }
 
       </div>
-      {
-        workspace.state === "open" &&
+      {workspace.state === "open" && <div className="flex flex-wrap items-start gap-2">
+        {workspace.valid === false && <ValidateWorkspaceButton workspaceId={workspaceId} />}
         <Link className="rounded-lg border border-default px-4 py-2" href={`/admin/workspaces/${encodeURIComponent(workspaceId)}/edit`}>
           Editar
         </Link>
-      }
+      </div>}
     </header>
     {/* <pre>{JSON.stringify(workspace, null, 2)}</pre> */}
     <CatalogingForm key={`${workspaceId}:${workspace.revision}`} template={template.data} form={form} content={workspace.content} readOnly />
