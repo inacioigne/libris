@@ -9,7 +9,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
-    CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, Uuid,
+    CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, String, Text, Uuid,
     UniqueConstraint, func, text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -72,12 +72,16 @@ class Agent(Base):
         CheckConstraint("btrim(class_uri) <> ''", name="ck_agents_class_uri"),
         CheckConstraint("jsonb_typeof(content) = 'object'", name="ck_agents_content_object"),
         Index("ix_agents_class_uri", "class_uri"),
+        ForeignKeyConstraint(["profile_id", "profile_version"], ["cataloging_profile_versions.profile_id", "cataloging_profile_versions.version"], name="fk_agents_profile_version", ondelete="RESTRICT"),
+        CheckConstraint("(profile_id IS NULL AND profile_version IS NULL) OR (profile_id IS NOT NULL AND profile_version IS NOT NULL)", name="ck_agents_profile_binding_pair"),
     )
 
     authority_id: Mapped[UUID] = mapped_column(ForeignKey("authorities.id", name="fk_agents_authority_id_authorities", ondelete="CASCADE"), primary_key=True)
     class_uri: Mapped[str] = mapped_column(Text, nullable=False)
     sort_label: Mapped[str | None] = mapped_column(Text)
     content: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    profile_id: Mapped[str | None] = mapped_column(String)
+    profile_version: Mapped[str | None] = mapped_column(String)
     authority: Mapped[Authority] = relationship(back_populates="agent")
 
 

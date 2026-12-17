@@ -6,6 +6,7 @@ from uuid import uuid4
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 from api.database import engine
 
@@ -47,3 +48,19 @@ class AuthorityMigrationTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "preferred_label vazio"):
             command.upgrade(self.config, "0013")
         self.assertEqual(self.sql("SELECT preferred_label FROM authorities WHERE id=:id", id=authority_id).scalar_one(), "   ")
+
+    def test_profile_binding_constraints_and_legacy_rows(self):
+        authority_id = uuid4()
+        self.sql("INSERT INTO authorities(id,type,preferred_label) VALUES (:id,'agent','Legado')", id=authority_id)
+        command.upgrade(self.config, "0015")
+        self.assertEqual(self.sql("SELECT profile_id,profile_version FROM agents WHERE authority_id=:id", id=authority_id).one(), (None, None))
+        self.sql("INSERT INTO cataloging_profiles(id,entity_type) VALUES ('agent-person','agent')")
+        self.sql("INSERT INTO cataloging_profile_versions(profile_id,version,definition) VALUES ('agent-person','1.0.0','{}'::jsonb)")
+        self.sql("UPDATE agents SET profile_id='agent-person',profile_version='1.0.0' WHERE authority_id=:id", id=authority_id)
+        with self.assertRaises(IntegrityError):
+            with self.db.begin_nested():
+                self.sql("UPDATE agents SET profile_version=NULL WHERE authority_id=:id", id=authority_id)
+        with self.assertRaises(IntegrityError):
+            with self.db.begin_nested():
+                self.sql("UPDATE agents SET profile_version='9.9.9' WHERE authority_id=:id", id=authority_id)
+        self.assertEqual(self.sql("SELECT profile_version FROM agents WHERE authority_id=:id", id=authority_id).scalar_one(), "1.0.0")

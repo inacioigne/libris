@@ -1,0 +1,59 @@
+"""Contratos HTTP para criação de agentes."""
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from api.cataloging.schema.files import version_key
+
+
+class AgentCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [
+        {"profile_id": "agent-person", "profile_version": "1.0.0", "data": {"preferred_label": "Silva, Maria da"}},
+        {"profile_id": "agent-person", "profile_version": "1.0.0", "data": {"preferred_label": "Silva, Maria da", "sort_label": "Silva, Maria", "content": {"given_name": "Maria", "family_name": "Silva", "birth_date": "1839-06"}, "labels": [{"label": "Maria da Silva", "label_type": "variant", "language": "pt-BR"}], "identifiers": [{"scheme": "local", "value": "AGENT-0001"}]}},
+        {"profile_id": "agent-organization", "profile_version": "1.0.0", "data": {"preferred_label": "Instituto Nacional de Pesquisas da Amazônia"}},
+        {"profile_id": "agent-organization", "profile_version": "1.0.0", "data": {"preferred_label": "Instituto Nacional de Pesquisas da Amazônia", "labels": [{"label": "INPA", "label_type": "abbreviated"}]}}
+    ]})
+    profile_id: str = Field(min_length=1)
+    profile_version: str = Field(min_length=1)
+    data: dict[str, Any]
+
+    @field_validator("profile_id", "profile_version")
+    @classmethod
+    def non_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("deve ser texto não vazio")
+        return value
+
+    @field_validator("profile_version")
+    @classmethod
+    def valid_version(cls, value: str) -> str:
+        try:
+            version_key(value)
+        except ValueError:
+            raise ValueError("versão inválida")
+        return value
+
+
+class AgentCreated(BaseModel):
+    id: UUID
+    type: Literal["agent"] = "agent"
+    preferred_label: str
+    class_uri: str
+    status: str
+    current_revision: int
+
+
+class ErrorIssue(BaseModel):
+    code: str
+    field: str
+    message: str
+
+
+class AgentError(BaseModel):
+    code: str
+    message: str
+    issues: list[ErrorIssue] | None = None
+
+
+class AgentErrorResponse(BaseModel):
+    detail: AgentError
