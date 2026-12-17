@@ -20,10 +20,12 @@ function workspaceContent(formData: FormData) {
 }
 
 export async function saveDraft(formData: FormData) {
+
   const profileId = formData.get("profile_id");
   const profileVersion = formData.get("profile_version");
   const templateId = formData.get("template_id");
   const templateVersion = formData.get("template_version");
+
   if (typeof profileId !== "string" || typeof profileVersion !== "string" ||
       typeof templateId !== "string" || typeof templateVersion !== "string") {
     throw new Error("Perfil bibliográfico inválido.");
@@ -35,6 +37,7 @@ export async function saveDraft(formData: FormData) {
     template_id: templateId,
     template_version: templateVersion,
   });
+
   if (result.status === "unauthenticated") {
     redirect(`/api/auth/login?returnTo=${encodeURIComponent("/admin/workspaces")}`);
   }

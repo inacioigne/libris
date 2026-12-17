@@ -17,13 +17,13 @@ def _pointer(base: str, part: str | int) -> str:
     return base + '/' + str(part).replace('~', '~0').replace('/', '~1')
 
 
-def _fields(fields: list[dict], content: dict, path: str, issues: list[ValidationIssue]) -> None:
-    for field in fields:
-        field_path = _pointer(path, field['id'])
-        value = content.get(field['id'])
+def _fields(fields: dict[str, dict], content: dict, path: str, issues: list[ValidationIssue]) -> None:
+    for field_id, field in fields.items():
+        field_path = _pointer(path, field_id)
+        value = content.get(field_id)
         values = value if isinstance(value, list) else ([] if value is None else [value])
         present = [v for v in values if v is not None and not (isinstance(v, str) and not v.strip())]
-        if field.get('required_on_publish') and not present:
+        if field.get('min_occurs_on_publish', 0) > 0 and not present:
             issues.append(ValidationIssue(code='required', message='Campo obrigatório.', field=field_path))
         maximum = field.get('max_occurs')
         if maximum is not None and len(values) > maximum:
@@ -37,27 +37,9 @@ def _fields(fields: list[dict], content: dict, path: str, issues: list[Validatio
                 if not isinstance(item, dict):
                     issues.append(ValidationIssue(code='type', message='Esperado um objeto.', field=item_path))
                 else:
-                    _fields(field.get('fields', []), item, item_path, issues)
+                    _fields(field.get('fields', {}), item, item_path, issues)
             elif kind in ('literal', 'reference') and not isinstance(item, str):
                 issues.append(ValidationIssue(code='type', message='Esperado um texto.', field=item_path))
-
-
-def _profile_sections(definition: dict) -> list[dict]:
-    """Expose both historical section profiles and current field-tree profiles to validation."""
-    if isinstance(definition.get('sections'), list):
-        return definition['sections']
-
-    def convert(fields: dict) -> list[dict]:
-        converted = []
-        for field_id, field in fields.items():
-            entry = {'id': field_id, **field,
-                     'required_on_publish': field.get('min_occurs_on_publish', 0) > 0}
-            if isinstance(field.get('fields'), dict):
-                entry['fields'] = convert(field['fields'])
-            converted.append(entry)
-        return converted
-
-    return [{'id': 'profile-fields', 'fields': convert(definition.get('fields', {}))}]
 
 
 def validate_snapshot(session: Session, workspace_id: UUID, user_id: UUID) -> tuple[WorkspaceValidation, dict]:
@@ -84,9 +66,6 @@ def validate_snapshot(session: Session, workspace_id: UUID, user_id: UUID) -> tu
             definition = validate_definition(row.definition)
             if definition['id'] != row.profile_id or definition['version'] != row.profile_version:
                 raise ValueError('Identidade do perfil inconsistente')
-            if any(field.get('value_type') not in ('literal', 'reference', 'resource')
-                   for section in definition['sections'] for field in section['fields']):
-                raise ValueError('Tipo de campo inválido')
         except (ValueError, TypeError, KeyError):
             raise HTTPException(status_code=503, detail='Perfil da revisão indisponível ou inválido') from None
         profiles.append(ValidationProfile(entity_key=row.entity_key, profile_id=row.profile_id, profile_version=row.profile_version))
@@ -95,8 +74,7 @@ def validate_snapshot(session: Session, workspace_id: UUID, user_id: UUID) -> tu
         if not isinstance(entity, dict):
             issues.append(ValidationIssue(code='type', message='Esperado um objeto.', field=path or '/'))
             continue
-        for section in _profile_sections(definition):
-            _fields(section['fields'], entity, path, issues)
+        _fields(definition['fields'], entity, path, issues)
     return WorkspaceValidation(workspace_id=workspace_id, revision=rows[0].revision_no,
                                profiles=profiles, valid=not issues, errors=issues, warnings=[]), rows[0].content
 

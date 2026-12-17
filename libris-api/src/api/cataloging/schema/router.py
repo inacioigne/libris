@@ -8,7 +8,7 @@ from api.cataloging.schema.compatibility import (
     validate_template_profile_compatibility,
 )
 from api.cataloging.schema.files import DefinitionNotFound, list_definitions, load_definition
-from api.cataloging.schema.schemas import EntityType, ProfileList, ProfileSummary, Template
+from api.cataloging.schema.schemas import EntityType, Profile, ProfileList, ProfileSummary, Template
 
 router = APIRouter(prefix="/schema", tags=["cataloging schemas"])
 
@@ -53,12 +53,12 @@ def list_profiles(entity_type: EntityType | None = Query(default=None)) -> Profi
     return ProfileList(items=items)
 
 
-@router.get("/profiles/{profile_id}", response_model=dict[str, Any], responses={404: {"description": "Perfil não encontrado"}})
+@router.get("/profiles/{profile_id}", response_model=Profile, responses={404: {"description": "Perfil não encontrado"}})
 def get_profile(profile_id: str) -> dict[str, Any]:
     return _load("profiles", profile_id)
 
 
-@router.get("/profiles/{profile_id}/versions/{version}", response_model=dict[str, Any], responses={404: {"description": "Perfil ou versão não encontrado"}})
+@router.get("/profiles/{profile_id}/versions/{version}", response_model=Profile, responses={404: {"description": "Perfil ou versão não encontrado"}})
 def get_profile_version(profile_id: str, version: str) -> dict[str, Any]:
     return _load("profiles", profile_id, version)
 

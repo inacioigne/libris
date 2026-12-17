@@ -6,6 +6,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from api.cataloging.schema.models import CatalogingProfile, CatalogingProfileVersion
+from api.cataloging.schema.schemas import Profile
 from api.database import SessionLocal
 from api.cataloging.schema.files import PROFILES_DIR, version_key
 
@@ -20,41 +21,28 @@ def validate_definition(definition: object) -> dict:
         raise ValueError("entity_type inválido")
     if type(definition.get("schema_version")) is not int or definition["schema_version"] < 1:
         raise ValueError("schema_version inválida")
-    # O contrato atual representa os campos como uma árvore indexada por ID;
-    # versões antigas usavam sections/fields como listas.
-    if not isinstance(definition.get("fields"), dict) and not isinstance(definition.get("sections"), list):
-        raise ValueError("fields deve ser um objeto ou sections deve ser uma lista")
+    if not isinstance(definition.get("fields"), dict):
+        raise ValueError("fields deve ser um objeto indexado pelo identificador do campo")
 
-    def fields(items: object) -> None:
-        if not isinstance(items, list):
-            raise ValueError("fields deve ser uma lista")
-        for field in items:
-            if not isinstance(field, dict) or not isinstance(field.get("id"), str) or not field["id"].strip():
-                raise ValueError("Campo deve ter id textual não vazio")
+    def field_tree(items: object) -> None:
+        if not isinstance(items, dict):
+            raise ValueError("fields deve ser um objeto indexado pelo identificador do campo")
+        for field_id, field in items.items():
+            if not isinstance(field_id, str) or not field_id.strip() or not isinstance(field, dict):
+                raise ValueError("Campo deve ter identificador e definição válidos")
+            if field.get("value_type") not in ("literal", "reference", "resource"):
+                raise ValueError("value_type inválido")
             if "fields" in field:
-                fields(field["fields"])
+                field_tree(field["fields"])
             if "lookup" in field and not isinstance(field["lookup"], dict):
                 raise ValueError("lookup deve ser um objeto")
             if "max_occurs" in field and field["max_occurs"] is not None and (type(field["max_occurs"]) is not int or field["max_occurs"] < 1):
                 raise ValueError("max_occurs deve ser null ou inteiro positivo")
-            if "required_on_publish" in field and type(field["required_on_publish"]) is not bool:
-                raise ValueError("required_on_publish deve ser booleano")
+            if "min_occurs_on_publish" in field and (type(field["min_occurs_on_publish"]) is not int or field["min_occurs_on_publish"] < 0):
+                raise ValueError("min_occurs_on_publish deve ser inteiro não negativo")
 
-    if isinstance(definition.get("sections"), list):
-        for section in definition["sections"]:
-            if not isinstance(section, dict) or not isinstance(section.get("id"), str) or not section["id"].strip():
-                raise ValueError("Seção deve ter id textual não vazio")
-            fields(section.get("fields"))
-    else:
-        def field_tree(items: object) -> None:
-            if not isinstance(items, dict):
-                raise ValueError("fields deve ser um objeto")
-            for field_id, field in items.items():
-                if not isinstance(field_id, str) or not field_id.strip() or not isinstance(field, dict):
-                    raise ValueError("Campo deve ter identificador e definição válidos")
-                if "fields" in field:
-                    field_tree(field["fields"])
-        field_tree(definition["fields"])
+    field_tree(definition["fields"])
+    Profile.model_validate(definition)
     return definition
 
 

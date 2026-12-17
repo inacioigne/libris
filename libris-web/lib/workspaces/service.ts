@@ -43,7 +43,10 @@ export async function listWorkspaces({
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function createWorkspace(payload: WorkspaceCreate): Promise<ApiResult<WorkspaceCreated>> {
+export async function createWorkspace(payload: WorkspaceCreate): 
+Promise<ApiResult<WorkspaceCreated>> {
+
+  // console.log("[DEGUB..] ", payload);
   return postWorkspace("/bibliographic/workspaces", payload);
 }
 

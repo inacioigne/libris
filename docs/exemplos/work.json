@@ -1,0 +1,18 @@
+{
+  "content": {
+    "title": { 
+        "main_title": "O livro de areia",
+        "subtitle": "" },
+    "contributions": { "agent": "", "roles": [] },
+    "language": []
+  },
+  "profiles": [
+    {
+      "entity_key": "$",
+      "profile_id": "bibframe-work-default",
+      "profile_version": "2.0.0"
+    }
+  ],
+  "template_id": "work-monograph",
+  "template_version": "1.0.0"
+}
