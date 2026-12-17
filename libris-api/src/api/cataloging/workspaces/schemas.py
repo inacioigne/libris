@@ -15,6 +15,8 @@ class WorkspaceCreate(BaseModel):
     model_config = ConfigDict(extra='forbid')
     content: dict[str, Any]
     profiles: list[ProfileBinding] = Field(min_length=1, max_length=1)
+    template_id: str | None = Field(default=None, min_length=1)
+    template_version: str | None = Field(default=None, min_length=1)
 
 class WorkspaceFromTemplate(BaseModel):
     model_config = ConfigDict(extra='forbid')
@@ -43,6 +45,7 @@ class WorkspaceSummary(BaseModel):
     created_by: UserSummary
     owner: UserSummary
     last_modified_by: UserSummary
+    template: dict[str, str] | None = None
 
 class WorkspaceList(BaseModel):
     model_config = ConfigDict(json_schema_extra={"examples": [{
@@ -82,6 +85,7 @@ class WorkspaceContent(BaseModel):
     last_modified_by: UserSummary
     content: dict[str, Any]
     profiles: list[dict[str, str]]
+    template: dict[str, str] | None = None
     publication_records: list["PublicationRecord"]
 
 class ValidationIssue(BaseModel):

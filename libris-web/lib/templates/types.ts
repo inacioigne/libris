@@ -15,11 +15,16 @@ export interface Template {
   name?: string | null;
   label?: string | null;
   version: string;
-  resource_class: string;
-  ontology: string;
-  status: string;
-  profile_id: string;
-  profile_version: string;
+  resource_class?: string;
+  ontology?: string;
+  status?: string;
+  profile_id?: string;
+  profile_version?: string;
+  profile?: { id: string; version: string };
+  entity_type?: "work" | "instance" | "item";
+  schema_version?: number;
+  description?: string;
+  locale?: string;
   sections: TemplateSection[];
 }
 export interface TemplateSection {
@@ -30,14 +35,16 @@ export interface TemplateSection {
 }
 
 export interface TemplateField {
-  id: string;
+  id?: string;
   bind?: string;
-  property: string;
+  property?: string;
   label: string;
-  type: string;
+  type?: string;
   component: string;
-  required: boolean;
-  multiple: boolean;
-  validation?: { min_length?: number; max_length?: number };
+  required?: boolean;
+  multiple?: boolean;
+  validation?: { min_length?: number | null; max_length?: number | null; [key: string]: unknown };
+  layout?: { columns?: number | null; [key: string]: unknown };
   fields?: TemplateField[];
+  [key: string]: unknown;
 }

@@ -1,0 +1,3 @@
+import { useFormContext, useController } from "react-hook-form";
+import type { FieldViewProps } from "../registry";
+export function NumberField({ name, label, required, readOnly }: FieldViewProps) { const { control } = useFormContext(); const { field } = useController({ name, control }); return <label className="block space-y-1"><span>{label}{required && " (obrigatório)"}</span><input type="number" name={field.name} ref={field.ref} onBlur={field.onBlur} value={field.value ?? ""} onChange={e => field.onChange(e.target.value === "" ? "" : Number(e.target.value))} required={required} readOnly={readOnly} className="block w-full rounded-lg border border-default p-2" /></label>; }

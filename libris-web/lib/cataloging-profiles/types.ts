@@ -17,3 +17,6 @@ export type CatalogingProfileVersion = {
   sections: unknown[];
   [key: string]: unknown;
 };
+
+/** Modern recursive profile contract served by /schema/profiles. */
+export type { Profile, ProfileField, ProfileConstraints, ProfileLookup, ProfileList, ProfileSummary } from "../profiles/types";

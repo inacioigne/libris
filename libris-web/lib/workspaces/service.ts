@@ -9,6 +9,7 @@ export type WorkspaceList = {
     id: string;
     state: string;
     revision: number;
+    template: { id: string; version: string } | null;
     title: string | null;
     authors: string[];
     updated_at: string;
@@ -52,6 +53,19 @@ export async function updateWorkspace(id: string, revision: number, payload: Wor
     headers: { "If-Match": `"${revision}"` },
     json: payload,
   });
+}
+
+export type WorkspaceValidation = { workspace_id: string; revision: number; valid: boolean; errors: { code: string; message: string; field: string }[]; warnings: { code: string; message: string; field: string }[] };
+export type WorkspacePublication = { workspace_id: string; revision: number; state: "published"; records: { entity_key: string; entity_type: string; id: string; published_at: string | null }[] };
+
+export async function validateWorkspace(id: string) {
+  if (!uuid.test(id)) return { status: "not_found" } as const;
+  return authenticatedApiFetch<WorkspaceValidation>(`/bibliographic/workspaces/${id}/validation`, { method: "POST" });
+}
+
+export async function publishWorkspace(id: string) {
+  if (!uuid.test(id)) return { status: "not_found" } as const;
+  return authenticatedApiFetch<WorkspacePublication>(`/bibliographic/workspaces/${id}/publication`, { method: "POST" });
 }
 
 async function postWorkspace(path: string, payload: WorkspaceCreate | { template_id: string }): Promise<ApiResult<WorkspaceCreated>> {

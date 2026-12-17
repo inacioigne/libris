@@ -17,7 +17,7 @@ client.exports = { authenticatedApiFetch: async (...args: unknown[]) => {
   calls.push(args);
   return response;
 } };
-const { createWorkspace, listWorkspaces } = load("../lib/workspaces/service") as typeof import("../lib/workspaces/service");
+const { createWorkspace, listWorkspaces, updateWorkspace, validateWorkspace, publishWorkspace } = load("../lib/workspaces/service") as typeof import("../lib/workspaces/service");
 client.exports = original;
 
 const path = "/bibliographic/workspaces";
@@ -61,4 +61,26 @@ test("preserva o contrato público da listagem", async () => {
   calls.length = 0;
   assert.deepEqual(await listWorkspaces(query), { status: "ok", data });
   assert.deepEqual(calls, [[path, { query }]]);
+});
+
+test("atualiza o conteúdo integral com If-Match e expõe validação e publicação", async () => {
+  const content = { title: { main_title: "Dom Casmurro" }, identifiers: [{ value: "123" }] };
+  response = { status: "ok", statusCode: 204, data: undefined, etag: '"3"', location: null };
+  calls.length = 0;
+  assert.deepEqual(await updateWorkspace(id, 2, content), response);
+  assert.deepEqual(calls, [[`/bibliographic/workspaces/${id}`, {
+    method: "PUT", headers: { "If-Match": '"2"' }, json: content,
+  }]]);
+
+  const validation = { workspace_id: id, revision: 3, valid: false, errors: [{ code: "required", message: "Obrigatório", field: "/title/main_title" }], warnings: [] };
+  response = { status: "ok", statusCode: 200, data: validation, etag: null, location: null };
+  calls.length = 0;
+  assert.deepEqual(await validateWorkspace(id), response);
+  assert.deepEqual(calls, [[`/bibliographic/workspaces/${id}/validation`, { method: "POST" }]]);
+
+  const publication = { workspace_id: id, revision: 3, state: "published", records: [] };
+  response = { status: "ok", statusCode: 201, data: publication, etag: null, location: null };
+  calls.length = 0;
+  assert.deepEqual(await publishWorkspace(id), response);
+  assert.deepEqual(calls, [[`/bibliographic/workspaces/${id}/publication`, { method: "POST" }]]);
 });

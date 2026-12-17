@@ -63,6 +63,8 @@ class WorkspaceRevisionProfile(Base):
     entity_key: Mapped[str] = mapped_column(String, primary_key=True)
     profile_id: Mapped[str] = mapped_column(String, nullable=False)
     profile_version: Mapped[str] = mapped_column(String, nullable=False)
+    template_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    template_version: Mapped[str | None] = mapped_column(String, nullable=True)
     __table_args__ = (
         ForeignKeyConstraint(["workspace_id", "revision_no"], ["workspace_revisions.workspace_id", "workspace_revisions.revision_no"]),
         ForeignKeyConstraint(["profile_id", "profile_version"], ["cataloging_profile_versions.profile_id", "cataloging_profile_versions.version"]),

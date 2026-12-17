@@ -11,6 +11,7 @@ from api.cataloging.workspaces.publication_queries import records_for_workspace
 from api.cataloging.workspaces.publication import authors, main_title
 from api.users.models import User
 from api.users.schemas import UserSummary
+from api.cataloging.schema.files import DefinitionNotFound, load_definition
 
 
 def create(session: Session, data: WorkspaceCreate, user_id: UUID) -> UUID:
@@ -21,11 +22,24 @@ def create(session: Session, data: WorkspaceCreate, user_id: UUID) -> UUID:
         raise HTTPException(status_code=422, detail='Perfil ou versão não encontrado')
     if profile.entity_type != 'work':
         raise HTTPException(status_code=422, detail='O perfil da entidade raiz deve ser do tipo work')
+    template_id, template_version = data.template_id, data.template_version
+    if (template_id is None) != (template_version is None):
+        raise HTTPException(status_code=422, detail='Template e versão devem ser informados juntos')
+    if template_id is not None:
+        try:
+            template = load_definition('templates', template_id, template_version)
+        except DefinitionNotFound:
+            raise HTTPException(status_code=422, detail='Template ou versão não encontrado') from None
+        template_profile_id = template.get('profile_id') or (template.get('profile') or {}).get('id')
+        template_profile_version = template.get('profile_version') or (template.get('profile') or {}).get('version')
+        if (template_profile_id, template_profile_version) != (binding.profile_id, binding.profile_version):
+            raise HTTPException(status_code=422, detail='O perfil não corresponde ao template')
     workspace_id = uuid4()
     session.add(Workspace(id=workspace_id, created_by_id=user_id, owner_id=user_id, current_revision=1))
     session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=1, content=data.content, author_id=user_id))
     session.add(WorkspaceRevisionProfile(workspace_id=workspace_id, revision_no=1, entity_key=binding.entity_key,
-                                        profile_id=binding.profile_id, profile_version=binding.profile_version))
+                                        profile_id=binding.profile_id, profile_version=binding.profile_version,
+                                        template_id=template_id, template_version=template_version))
     session.commit()
     return workspace_id
 
@@ -43,12 +57,15 @@ def list_workspaces(session: Session, user_id: UUID, limit: int, offset: int) ->
             creator.id, creator.display_name, creator.picture_url,
             owner_user.id, owner_user.display_name, owner_user.picture_url,
             author.id, author.display_name, author.picture_url,
+            WorkspaceRevisionProfile.template_id, WorkspaceRevisionProfile.template_version,
         )
         .join(WorkspaceRevision, (WorkspaceRevision.workspace_id == Workspace.id) &
               (WorkspaceRevision.revision_no == Workspace.current_revision))
         .join(creator, creator.id == Workspace.created_by_id)
         .join(owner_user, owner_user.id == Workspace.owner_id)
         .join(author, author.id == WorkspaceRevision.author_id)
+        .outerjoin(WorkspaceRevisionProfile, (WorkspaceRevisionProfile.workspace_id == Workspace.id) &
+                   (WorkspaceRevisionProfile.revision_no == Workspace.current_revision))
         .where(owner).order_by(Workspace.updated_at.desc(), Workspace.id.desc()).limit(limit).offset(offset)
     ).all()
     return WorkspaceList(items=[WorkspaceSummary(id=row[0], state=row[1], revision=row[2], title=main_title({"title": row[5]}),
@@ -56,7 +73,8 @@ def list_workspaces(session: Session, user_id: UUID, limit: int, offset: int) ->
         created_at=row[3], updated_at=row[4],
         created_by=UserSummary(id=row[7], display_name=row[8], picture_url=row[9]),
         owner=UserSummary(id=row[10], display_name=row[11], picture_url=row[12]),
-        last_modified_by=UserSummary(id=row[13], display_name=row[14], picture_url=row[15]))
+        last_modified_by=UserSummary(id=row[13], display_name=row[14], picture_url=row[15]),
+        template=({"id": row[16], "version": row[17]} if row[16] and row[17] else None))
         for row in rows], total=total, limit=limit, offset=offset)
 
 
@@ -91,6 +109,8 @@ def get(session: Session, workspace_id: UUID, user_id: UUID) -> WorkspaceContent
         created_by=UserSummary.model_validate(creator_user), owner=UserSummary.model_validate(owner),
         last_modified_by=UserSummary.model_validate(last_author), content=revision.content,
         profiles=[{"entity_key": p.entity_key, "profile_id": p.profile_id, "profile_version": p.profile_version} for p in profiles],
+        template=({"id": profiles[0].template_id, "version": profiles[0].template_version}
+                  if profiles and profiles[0].template_id and profiles[0].template_version else None),
         publication_records=records_for_workspace(session, workspace_id))
 
 
@@ -108,6 +128,7 @@ def update(session: Session, workspace_id: UUID, content: dict[str, Any], if_mat
     session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=workspace.current_revision, content=content, author_id=user_id))
     for profile in profiles:
         session.add(WorkspaceRevisionProfile(workspace_id=workspace_id, revision_no=workspace.current_revision,
-            entity_key=profile.entity_key, profile_id=profile.profile_id, profile_version=profile.profile_version))
+            entity_key=profile.entity_key, profile_id=profile.profile_id, profile_version=profile.profile_version,
+            template_id=profile.template_id, template_version=profile.template_version))
     session.commit()
     return workspace.current_revision
