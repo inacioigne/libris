@@ -1,4 +1,5 @@
 """Contratos HTTP para criação de agentes."""
+from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -32,6 +33,57 @@ class AgentCreateRequest(BaseModel):
         except ValueError:
             raise ValueError("versão inválida")
         return value
+
+
+class AgentLabelDetail(BaseModel):
+    label: str
+    label_type: str
+    language: str | None
+
+
+class AgentIdentifierDetail(BaseModel):
+    scheme: str
+    value: str
+    uri: str | None
+
+
+class AgentDocument(BaseModel):
+    preferred_label: str
+    sort_label: str | None
+    content: dict[str, Any]
+    labels: list[AgentLabelDetail]
+    identifiers: list[AgentIdentifierDetail]
+
+
+class AgentDetail(BaseModel):
+    id: UUID
+    type: Literal["agent"] = "agent"
+    class_uri: str
+    profile_id: str | None
+    profile_version: str | None
+    status: str
+    current_revision: int
+    data: AgentDocument
+    created_at: datetime
+    updated_at: datetime
+
+
+class AgentResolveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ids: list[UUID] = Field(max_length=100)
+
+
+class AgentReferenceResponse(BaseModel):
+    id: UUID
+    preferred_label: str
+    class_uri: str
+    status: str
+
+
+class AgentResolveResponse(BaseModel):
+    items: list[AgentReferenceResponse]
+    missing_ids: list[UUID]
 
 
 class AgentMatchedIdentifier(BaseModel):

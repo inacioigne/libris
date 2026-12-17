@@ -1,13 +1,18 @@
 """Protocolo HTTP de criação de autoridades do tipo agente."""
 import logging
 from urllib.parse import urlsplit
+from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from api.cataloging.authorities import service
 from api.cataloging.authorities.creation import ProfileResolutionError, build_agent_command, resolve_agent_profile
-from api.cataloging.authorities.exceptions import AuthorityIdentifierConflictError, AuthorityIntegrityError, AuthorityValidationError
-from api.cataloging.authorities.schemas import AgentCreateRequest, AgentCreated, AgentErrorResponse, AgentSearchResult
+from api.cataloging.authorities.exceptions import AuthorityIdentifierConflictError, AuthorityIntegrityError, AuthorityNotFoundError, AuthorityValidationError
+from api.cataloging.authorities.schemas import (
+    AgentCreateRequest, AgentCreated, AgentDetail, AgentErrorResponse,
+    AgentReferenceResponse, AgentResolveRequest, AgentResolveResponse, AgentSearchResult,
+)
+from api.cataloging.authorities.serialization import agent_detail
 from api.cataloging.authorities.search import search_agents
 from api.database import get_session
 from api.users.dependencies import get_current_user
@@ -15,6 +20,88 @@ from api.users.models import User
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/authorities/agents", tags=["authorities"])
+
+
+@router.post(
+    "/resolve", response_model=AgentResolveResponse,
+    summary="Resolver referências de agentes em lote",
+    description=("Operação exclusivamente de leitura. Aceita até 100 UUIDs locais, elimina duplicatas mantendo "
+                 "a primeira ocorrência e preserva essa ordem em items e missing_ids. Agentes inativos também "
+                 "são resolvidos; UUIDs inexistentes ou de outra classe ficam em missing_ids. Divida lotes maiores."),
+    responses={200: {"description": "Referências resolvidas e UUIDs ausentes", "content": {"application/json": {"examples": {
+                   "partial": {"summary": "Resolução parcial", "value": {"items": [{"id": "550e8400-e29b-41d4-a716-446655440000", "preferred_label": "Silva, Maria da", "class_uri": "http://id.loc.gov/ontologies/bibframe/Person", "status": "active"}], "missing_ids": ["550e8400-e29b-41d4-a716-446655440001"]}},
+                   "empty": {"summary": "Lista vazia", "value": {"items": [], "missing_ids": []}}
+               }}}},
+               401: {"description": "Credencial ausente, inválida ou expirada"},
+               403: {"description": "Acesso negado"}, 422: {"description": "Request inválido ou com mais de 100 UUIDs"},
+               500: {"description": "Falha interna inesperada"},
+               503: {"description": "Serviço de autenticação indisponível"}},
+)
+def resolve_agents_endpoint(
+    data: AgentResolveRequest,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+) -> AgentResolveResponse:
+    del current_user
+    unique_ids = list(dict.fromkeys(data.ids))
+    if not unique_ids:
+        return AgentResolveResponse(items=[], missing_ids=[])
+    try:
+        resolved = service.resolve_agents(session, unique_ids, include_inactive=True)
+        return AgentResolveResponse(
+            items=[
+                AgentReferenceResponse(
+                    id=resolved[agent_id].id,
+                    preferred_label=resolved[agent_id].preferred_label,
+                    class_uri=resolved[agent_id].class_uri,
+                    status=resolved[agent_id].status,
+                )
+                for agent_id in unique_ids if agent_id in resolved
+            ],
+            missing_ids=[agent_id for agent_id in unique_ids if agent_id not in resolved],
+        )
+    except Exception:
+        logger.exception("Falha inesperada ao resolver agentes")
+        raise HTTPException(status_code=500, detail={"code": "internal_error", "message": "Não foi possível resolver os agentes."}) from None
+
+
+@router.get(
+    "/{agent_id}", response_model=AgentDetail,
+    summary="Consultar agente bibliográfico",
+    description=("Retorna o documento catalográfico persistido, vínculo histórico com profile, status e coleções "
+                 "explícitas. Agentes ativos e inativos são consultáveis; a resposta inclui ETag com a revisão atual. "
+                 "Registros legados sem profile são retornados sem inferência."),
+    responses={
+        200: {"description": "Agente encontrado", "headers": {"ETag": {"schema": {"type": "string"}, "example": '"3"'}},
+              "content": {"application/json": {"examples": {
+                  "person": {"summary": "Pessoa", "value": {"id": "550e8400-e29b-41d4-a716-446655440000", "type": "agent", "class_uri": "http://id.loc.gov/ontologies/bibframe/Person", "profile_id": "agent-person", "profile_version": "1.0.0", "status": "active", "current_revision": 3, "data": {"preferred_label": "Silva, Maria da", "sort_label": "Silva, Maria", "content": {"given_name": "Maria"}, "labels": [{"label": "Maria da Silva", "label_type": "variant", "language": "pt-BR"}], "identifiers": []}, "created_at": "2026-12-17T18:00:00Z", "updated_at": "2026-12-17T18:00:00Z"}},
+                  "organization": {"summary": "Organização com sigla", "value": {"id": "550e8400-e29b-41d4-a716-446655440001", "type": "agent", "class_uri": "http://id.loc.gov/ontologies/bibframe/Organization", "profile_id": "agent-organization", "profile_version": "1.0.0", "status": "active", "current_revision": 1, "data": {"preferred_label": "Instituto Nacional de Pesquisas da Amazônia", "sort_label": None, "content": {}, "labels": [{"label": "INPA", "label_type": "abbreviated", "language": None}], "identifiers": []}, "created_at": "2026-12-17T18:00:00Z", "updated_at": "2026-12-17T18:00:00Z"}},
+                  "legacy_inactive_minimal": {"summary": "Legado inativo sem profile", "value": {"id": "550e8400-e29b-41d4-a716-446655440002", "type": "agent", "class_uri": "http://id.loc.gov/ontologies/bibframe/Person", "profile_id": None, "profile_version": None, "status": "inactive", "current_revision": 1, "data": {"preferred_label": "Pessoa histórica", "sort_label": None, "content": {}, "labels": [], "identifiers": []}, "created_at": "2026-12-17T18:00:00Z", "updated_at": "2026-12-17T18:00:00Z"}}
+              }}}},
+        401: {"description": "Credencial ausente, inválida ou expirada"},
+        403: {"description": "Acesso negado"},
+        404: {"model": AgentErrorResponse, "description": "Agente inexistente ou autoridade de outro tipo"},
+        422: {"description": "UUID inválido"}, 500: {"description": "Falha interna inesperada"},
+        503: {"description": "Serviço de autenticação indisponível"},
+    },
+)
+def get_agent_endpoint(
+    agent_id: UUID,
+    response: Response,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+) -> AgentDetail:
+    del current_user
+    try:
+        authority = service.get_agent(session, agent_id, include_inactive=True)
+        result = agent_detail(authority)
+        response.headers["ETag"] = f'"{authority.current_revision}"'
+        return result
+    except AuthorityNotFoundError as error:
+        raise HTTPException(status_code=404, detail={"code": error.code, "message": error.message}) from None
+    except Exception:
+        logger.exception("Falha inesperada ao consultar agente")
+        raise HTTPException(status_code=500, detail={"code": "internal_error", "message": "Não foi possível consultar o agente."}) from None
 
 
 @router.get("", response_model=AgentSearchResult, summary="Pesquisar agentes bibliográficos",
