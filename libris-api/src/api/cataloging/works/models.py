@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
 from sqlalchemy import DateTime, ForeignKey, Index, String, Integer, Uuid, func
@@ -15,11 +14,8 @@ class Work(Base):
     __table_args__ = (Index("ix_works_created_at_id", created_at.desc(), id.desc()),)
 
 
-class Authority(Base):
-    __tablename__ = "authorities"
-    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
-    type: Mapped[str] = mapped_column(String, nullable=False)
-    preferred_label: Mapped[str] = mapped_column(String, nullable=False)
+# Compatibilidade temporária para imports antigos. O único mapeamento está em cataloging.authorities.
+from api.cataloging.authorities.models import Authority  # noqa: E402,F401
 
 
 class WorkContribution(Base):

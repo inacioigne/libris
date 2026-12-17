@@ -2,6 +2,7 @@ from alembic import context
 from sqlalchemy.engine import Connection
 
 from api.cataloging.schema import models as profile_models  # noqa: F401
+from api.cataloging.authorities import models as authority_models  # noqa: F401
 from api.cataloging.vocabularies import models as vocabulary_models  # noqa: F401
 from api.cataloging.works import models as work_models  # noqa: F401
 from api.cataloging.workspaces import models as workspace_models  # noqa: F401
