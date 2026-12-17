@@ -7,6 +7,17 @@ class TemplateProfileCompatibilityError(ValueError):
     """Raised when a template bind does not identify a field in its profile."""
 
 
+def template_profile_reference(template: Template) -> tuple[str | None, str | None]:
+    """Resolve current and legacy profile reference shapes and reject contradictions."""
+    nested_id = template.profile.id if template.profile else None
+    nested_version = template.profile.version if template.profile else None
+    if nested_id and template.profile_id and nested_id != template.profile_id:
+        raise TemplateProfileCompatibilityError("template_profile_reference_mismatch")
+    if nested_version and template.profile_version and nested_version != template.profile_version:
+        raise TemplateProfileCompatibilityError("template_profile_reference_mismatch")
+    return template.profile_id or nested_id, template.profile_version or nested_version
+
+
 def _bind_segments(bind: str) -> tuple[bool, tuple[str, ...]]:
     """Return whether a bind is absolute and its decoded JSON Pointer segments."""
     if not bind:
@@ -75,6 +86,11 @@ def validate_template_profile_compatibility(template: Template, profile: Profile
     """Require every declared template bind to resolve in the profile field tree."""
     if isinstance(profile, dict):
         profile = Profile.model_validate(profile)
+    if template.entity_type is not None and template.entity_type != profile.entity_type:
+        raise TemplateProfileCompatibilityError("template_profile_entity_type_mismatch")
+    profile_id, profile_version = template_profile_reference(template)
+    if profile_id != profile.id or profile_version != profile.version:
+        raise TemplateProfileCompatibilityError("template_profile_reference_mismatch")
     for section in template.sections:
         for field in section.fields:
             _validate_field(profile, field)

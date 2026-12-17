@@ -9,19 +9,20 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from api.database import Base
+from api.cataloging.schema.entities import EntityType
 
 
 class CatalogingProfile(Base):
     __tablename__ = "cataloging_profiles"
 
     id: Mapped[str] = mapped_column(String, primary_key=True)
-    entity_type: Mapped[str] = mapped_column(String, nullable=False)
+    entity_type: Mapped[EntityType] = mapped_column(String, nullable=False)
     recommended_version: Mapped[str | None] = mapped_column(String, nullable=True)
     __table_args__ = (
         ForeignKeyConstraint(["id", "recommended_version"],
                              ["cataloging_profile_versions.profile_id", "cataloging_profile_versions.version"],
                              name="fk_profile_recommended_version"),
-        CheckConstraint("entity_type IN ('work', 'instance', 'item')", name="ck_profile_entity_type"),
+        CheckConstraint("entity_type IN ('work', 'instance', 'item', 'agent')", name="ck_profile_entity_type"),
     )
 
 

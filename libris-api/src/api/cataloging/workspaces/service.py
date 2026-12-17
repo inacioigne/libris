@@ -11,7 +11,8 @@ from api.cataloging.workspaces.publication_queries import records_for_workspace
 from api.cataloging.workspaces.publication import authors, main_title
 from api.users.models import User
 from api.users.schemas import UserSummary
-from api.cataloging.schema.files import DefinitionNotFound, load_definition
+from api.cataloging.schema.files import DefinitionNotFound, InvalidDefinitionError
+from api.cataloging.schema.service import get_template
 
 
 def create(session: Session, data: WorkspaceCreate, user_id: UUID) -> UUID:
@@ -27,9 +28,13 @@ def create(session: Session, data: WorkspaceCreate, user_id: UUID) -> UUID:
         raise HTTPException(status_code=422, detail='Template e versão devem ser informados juntos')
     if template_id is not None:
         try:
-            template = load_definition('templates', template_id, template_version)
+            template = get_template(template_id, template_version)
         except DefinitionNotFound:
             raise HTTPException(status_code=422, detail='Template ou versão não encontrado') from None
+        except InvalidDefinitionError:
+            raise HTTPException(status_code=422, detail='Template incompatível ou inválido') from None
+        if template.get('entity_type', 'work') != 'work':
+            raise HTTPException(status_code=422, detail='O template do workspace deve ser do tipo work')
         template_profile_id = template.get('profile_id') or (template.get('profile') or {}).get('id')
         template_profile_version = template.get('profile_version') or (template.get('profile') or {}).get('version')
         if (template_profile_id, template_profile_version) != (binding.profile_id, binding.profile_version):

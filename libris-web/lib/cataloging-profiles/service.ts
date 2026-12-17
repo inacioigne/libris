@@ -19,7 +19,8 @@ function hasProfileFields(value: unknown): value is Record<string, unknown> {
     typeof value.label === "string" &&
     (value.entity_type === "work" ||
       value.entity_type === "instance" ||
-      value.entity_type === "item")
+      value.entity_type === "item" ||
+      value.entity_type === "agent")
   );
 }
 

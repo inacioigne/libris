@@ -3,7 +3,7 @@ import Link from "next/link";
 import { listTemplates } from "@/lib/templates/service";
 
 async function Templates() {
-  const result = await listTemplates();
+  const result = await listTemplates("work");
 
   if (result.status !== "ok") {
     return <div>Não foi possível carregar os templates.{" "}</div>;

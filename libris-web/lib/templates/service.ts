@@ -1,8 +1,9 @@
 import { publicApiFetch } from "../api/client";
 import { ApiResult } from "../api/types";
 import { Template, TemplateList } from "./types";
+import type { CatalogingEntityType } from "../profiles/types";
 
-export async function listTemplates(entityType?: "work" | "instance" | "item"): Promise<ApiResult<TemplateList>> {
+export async function listTemplates(entityType?: CatalogingEntityType): Promise<ApiResult<TemplateList>> {
   return publicApiFetch<TemplateList>("/schema/templates", {
     query: { entity_type: entityType },
   });

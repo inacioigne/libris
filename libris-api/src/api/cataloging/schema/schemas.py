@@ -3,8 +3,7 @@ from __future__ import annotations
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
-
-EntityType = Literal["work", "instance", "item"]
+from api.cataloging.schema.entities import EntityType
 
 
 class ProfileSummary(BaseModel):

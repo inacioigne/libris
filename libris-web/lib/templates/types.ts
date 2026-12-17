@@ -1,3 +1,5 @@
+import type { CatalogingEntityType } from "../profiles/types";
+
 export type TemplateList = TemplateSummary[];
 
 export interface TemplateSummary {
@@ -5,7 +7,7 @@ export interface TemplateSummary {
   name?: string | null;
   label?: string | null;
   version: string;
-  entity_type?: "work" | "instance" | "item" | null;
+  entity_type?: CatalogingEntityType | null;
   description?: string | null;
 }
 
@@ -21,7 +23,7 @@ export interface Template {
   profile_id?: string;
   profile_version?: string;
   profile?: { id: string; version: string };
-  entity_type?: "work" | "instance" | "item";
+  entity_type?: CatalogingEntityType;
   schema_version?: number;
   description?: string;
   locale?: string;

@@ -1,4 +1,4 @@
-export type CatalogingEntityType = "work" | "instance" | "item";
+export type CatalogingEntityType = "work" | "instance" | "item" | "agent";
 
 export type ProfileSummary = {
   id: string;

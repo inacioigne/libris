@@ -20,6 +20,10 @@ export default async function TemplatePage({ params }: Props) {
     throw new Error("Não foi possível carregar o template.");
   }
 
+  if (result.data.entity_type !== "work") {
+    notFound();
+  }
+
   const profileId = result.data.profile_id ?? result.data.profile?.id;
   const profileVersion = result.data.profile_version ?? result.data.profile?.version;
   if (!profileId || !profileVersion) throw new Error("O template não referencia um perfil.");
