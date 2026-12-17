@@ -3,7 +3,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from api.cataloging.schema.import_profile import validate_definition
@@ -80,4 +80,11 @@ def validate_snapshot(session: Session, workspace_id: UUID, user_id: UUID) -> tu
 
 
 def validate(session: Session, workspace_id: UUID, user_id: UUID) -> WorkspaceValidation:
-    return validate_snapshot(session, workspace_id, user_id)[0]
+    result, _ = validate_snapshot(session, workspace_id, user_id)
+    if result.valid:
+        session.execute(update(WorkspaceRevision).where(
+            WorkspaceRevision.workspace_id == workspace_id,
+            WorkspaceRevision.revision_no == result.revision,
+        ).values(valid=True))
+        session.commit()
+    return result

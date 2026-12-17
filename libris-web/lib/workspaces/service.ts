@@ -9,6 +9,7 @@ export type WorkspaceList = {
     id: string;
     state: string;
     revision: number;
+    valid: boolean;
     template: { id: string; version: string } | null;
     title: string | null;
     authors: string[];

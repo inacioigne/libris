@@ -52,7 +52,7 @@ def list_workspaces(session: Session, user_id: UUID, limit: int, offset: int) ->
     author = aliased(User, name="revision_author")
     rows = session.execute(
         select(
-            Workspace.id, Workspace.state, Workspace.current_revision, Workspace.created_at, Workspace.updated_at,
+            Workspace.id, Workspace.state, Workspace.current_revision, WorkspaceRevision.valid, Workspace.created_at, Workspace.updated_at,
             WorkspaceRevision.content["title"], WorkspaceRevision.content["contributions"],
             creator.id, creator.display_name, creator.picture_url,
             owner_user.id, owner_user.display_name, owner_user.picture_url,
@@ -68,13 +68,13 @@ def list_workspaces(session: Session, user_id: UUID, limit: int, offset: int) ->
                    (WorkspaceRevisionProfile.revision_no == Workspace.current_revision))
         .where(owner).order_by(Workspace.updated_at.desc(), Workspace.id.desc()).limit(limit).offset(offset)
     ).all()
-    return WorkspaceList(items=[WorkspaceSummary(id=row[0], state=row[1], revision=row[2], title=main_title({"title": row[5]}),
-        authors=authors({"contributions": row[6]}),
-        created_at=row[3], updated_at=row[4],
-        created_by=UserSummary(id=row[7], display_name=row[8], picture_url=row[9]),
-        owner=UserSummary(id=row[10], display_name=row[11], picture_url=row[12]),
-        last_modified_by=UserSummary(id=row[13], display_name=row[14], picture_url=row[15]),
-        template=({"id": row[16], "version": row[17]} if row[16] and row[17] else None))
+    return WorkspaceList(items=[WorkspaceSummary(id=row[0], state=row[1], revision=row[2], valid=row[3], title=main_title({"title": row[6]}),
+        authors=authors({"contributions": row[7]}),
+        created_at=row[4], updated_at=row[5],
+        created_by=UserSummary(id=row[8], display_name=row[9], picture_url=row[10]),
+        owner=UserSummary(id=row[11], display_name=row[12], picture_url=row[13]),
+        last_modified_by=UserSummary(id=row[14], display_name=row[15], picture_url=row[16]),
+        template=({"id": row[17], "version": row[18]} if row[17] and row[18] else None))
         for row in rows], total=total, limit=limit, offset=offset)
 
 
@@ -104,7 +104,7 @@ def get(session: Session, workspace_id: UUID, user_id: UUID) -> WorkspaceContent
     workspace, revision, creator_user, owner, last_author = row
     profiles = session.scalars(select(WorkspaceRevisionProfile).where(
         WorkspaceRevisionProfile.workspace_id == workspace_id, WorkspaceRevisionProfile.revision_no == workspace.current_revision)).all()
-    return WorkspaceContent(id=workspace_id, state=workspace.state, revision=workspace.current_revision,
+    return WorkspaceContent(id=workspace_id, state=workspace.state, revision=workspace.current_revision, valid=revision.valid,
         created_at=workspace.created_at, updated_at=workspace.updated_at,
         created_by=UserSummary.model_validate(creator_user), owner=UserSummary.model_validate(owner),
         last_modified_by=UserSummary.model_validate(last_author), content=revision.content,
@@ -125,7 +125,7 @@ def update(session: Session, workspace_id: UUID, content: dict[str, Any], if_mat
     profiles = session.scalars(select(WorkspaceRevisionProfile).where(
         WorkspaceRevisionProfile.workspace_id == workspace_id, WorkspaceRevisionProfile.revision_no == workspace.current_revision)).all()
     workspace.current_revision += 1
-    session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=workspace.current_revision, content=content, author_id=user_id))
+    session.add(WorkspaceRevision(workspace_id=workspace_id, revision_no=workspace.current_revision, content=content, author_id=user_id, valid=False))
     for profile in profiles:
         session.add(WorkspaceRevisionProfile(workspace_id=workspace_id, revision_no=workspace.current_revision,
             entity_key=profile.entity_key, profile_id=profile.profile_id, profile_version=profile.profile_version,

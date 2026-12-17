@@ -22,6 +22,7 @@ export type WorkspaceDetail = {
   id: string;
   state: string;
   revision: number;
+  valid: boolean;
   content: JsonObject;
   profiles: { entity_key: string; profile_id: string; profile_version: string }[];
   template: { id: string; version: string } | null;

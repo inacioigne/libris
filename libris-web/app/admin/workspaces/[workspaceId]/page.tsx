@@ -30,9 +30,20 @@ async function WorkspaceDetails({ params }: PageProps) {
   if (template.status !== "ok" || profile.status !== "ok") return <p>Não foi possível carregar o template ou perfil desta catalogação.</p>;
   const form = resolveTemplate(template.data, profile.data);
   return <section className="space-y-5 rounded-xl border border-default bg-neutral-primary-soft p-5 shadow-sm">
-    <header className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-semibold">{template.data.name ?? template.data.id}</h1><p>Template {workspace.template.id} · Revisão {workspace.revision}</p><p className="text-sm">Situação: {stateLabels[workspace.state] ?? workspace.state}</p></div>
-      {workspace.state === "open" && <Link className="rounded-lg border border-default px-4 py-2" href={`/admin/workspaces/${encodeURIComponent(workspaceId)}/edit`}>Editar</Link>}
+    <header className="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h1 className="text-2xl font-semibold">{template.data.name ?? template.data.id}</h1>
+        <p>Template {workspace.template.id} · Revisão {workspace.revision}</p>
+        <p className="text-sm">Situação: {stateLabels[workspace.state] ?? workspace.state}</p>
+      </div>
+      {
+        workspace.state === "open" &&
+        <Link className="rounded-lg border border-default px-4 py-2" href={`/admin/workspaces/${encodeURIComponent(workspaceId)}/edit`}>
+          Editar
+        </Link>
+      }
     </header>
+    {/* <pre>{JSON.stringify(workspace, null, 2)}</pre> */}
     <CatalogingForm key={`${workspaceId}:${workspace.revision}`} template={template.data} form={form} content={workspace.content} readOnly />
   </section>;
 }

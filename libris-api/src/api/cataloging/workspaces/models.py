@@ -45,6 +45,7 @@ class WorkspaceRevision(Base):
     workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id"), primary_key=True)
     revision_no: Mapped[int] = mapped_column(Integer, primary_key=True)
     content: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    valid: Mapped[bool] = mapped_column(nullable=False, default=False, server_default=text("false"))
     author_id: Mapped[UUID] = mapped_column(
         ForeignKey("users.id", name="fk_workspace_revisions_author_id_users", ondelete="RESTRICT"), index=True,
     )

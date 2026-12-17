@@ -397,21 +397,26 @@ class WorkspaceListIntegrationTest(unittest.TestCase):
         path = created.headers['location']
         self.assertEqual(self.client.get(path).json()['profiles'], [BINDING])
         detail = self.client.get(path)
+        self.assertFalse(detail.json()['valid'])
         self.assertEqual(detail.headers["cache-control"], "private, no-store")
         self.assertEqual(detail.json()["publication_records"], [])
         self.assertEqual(detail.json()["created_by"]["id"], detail.json()["owner"]["id"])
         invalid = self.client.post(path + '/validation')
         self.assertEqual(invalid.status_code, 200)
         self.assertFalse(invalid.json()['valid'])
+        self.assertFalse(self.client.get(path).json()['valid'])
         self.assertEqual(invalid.json()['errors'][0]['field'], '/title')
         saved = self.client.put(path, json={'title': {'main_title': 'Dom Casmurro'}},
                                 headers={'If-Match': created.headers['etag']})
         self.assertEqual(saved.status_code, 204)
-        self.assertEqual(self.client.get(path).json()['profiles'], [BINDING])
+        updated_detail = self.client.get(path).json()
+        self.assertEqual(updated_detail['profiles'], [BINDING])
+        self.assertFalse(updated_detail['valid'])
         validated = self.client.post(path + '/validation')
         self.assertEqual(validated.status_code, 200)
         self.assertTrue(validated.json()['valid'])
         self.assertEqual(validated.json()['revision'], 2)
+        self.assertTrue(self.client.get(path).json()['valid'])
 
     def test_delete_workspace_and_revisions(self):
         from sqlalchemy import func, select

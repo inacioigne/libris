@@ -27,7 +27,7 @@ class WorkspaceCreated(BaseModel):
 
 class WorkspaceSummary(BaseModel):
     model_config = ConfigDict(json_schema_extra={"examples": [{
-        "id": "00000000-0000-0000-0000-000000000010", "state": "open", "revision": 2,
+        "id": "00000000-0000-0000-0000-000000000010", "state": "open", "revision": 2, "valid": False,
         "title": "Dom Casmurro",
         "authors": ["00000000-0000-0000-0000-000000000030"],
         "created_at": "2026-12-12T12:00:00Z", "updated_at": "2026-12-13T12:00:00Z",
@@ -38,6 +38,7 @@ class WorkspaceSummary(BaseModel):
     id: UUID
     state: str
     revision: int
+    valid: bool
     title: str | None
     authors: list[str]
     created_at: datetime
@@ -66,7 +67,7 @@ class WorkspaceList(BaseModel):
 
 class WorkspaceContent(BaseModel):
     model_config = ConfigDict(json_schema_extra={"examples": [{
-        "id": "00000000-0000-0000-0000-000000000010", "state": "open", "revision": 2,
+        "id": "00000000-0000-0000-0000-000000000010", "state": "open", "revision": 2, "valid": False,
         "created_at": "2026-12-12T12:00:00Z", "updated_at": "2026-12-13T12:00:00Z",
         "created_by": {"id": "00000000-0000-0000-0000-000000000001", "display_name": "Ana Silva", "picture_url": None},
         "owner": {"id": "00000000-0000-0000-0000-000000000002", "display_name": "Bruno Costa", "picture_url": None},
@@ -78,6 +79,7 @@ class WorkspaceContent(BaseModel):
     id: UUID
     state: str
     revision: int
+    valid: bool
     created_at: datetime
     updated_at: datetime
     created_by: UserSummary
