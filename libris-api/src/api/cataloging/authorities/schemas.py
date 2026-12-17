@@ -34,6 +34,31 @@ class AgentCreateRequest(BaseModel):
         return value
 
 
+class AgentMatchedIdentifier(BaseModel):
+    scheme: str
+    value: str
+
+
+class AgentSearchItem(BaseModel):
+    id: UUID
+    type: Literal["agent"] = "agent"
+    preferred_label: str
+    class_uri: str
+    profile_id: str | None
+    profile_version: str | None
+    status: str
+    current_revision: int
+    matched_label: str | None
+    match_type: Literal["preferred_label", "alternative_label", "identifier"] | None
+    matched_identifier: AgentMatchedIdentifier | None
+
+
+class AgentSearchResult(BaseModel):
+    items: list[AgentSearchItem]
+    total: int
+    limit: int
+    offset: int
+
 class AgentCreated(BaseModel):
     id: UUID
     type: Literal["agent"] = "agent"

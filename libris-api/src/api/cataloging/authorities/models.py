@@ -44,11 +44,16 @@ class Authority(Base):
         CheckConstraint("current_revision >= 1", name="ck_authorities_current_revision"),
         Index("ix_authorities_type_status", "type", "status"),
         Index("ix_authorities_preferred_label", "preferred_label"),
+        CheckConstraint("btrim(normalized_preferred_label) <> ''", name="ck_authorities_normalized_preferred_label"),
+        Index("ix_authorities_normalized_preferred_label", "normalized_preferred_label", "id"),
+        Index("ix_authorities_normalized_label_trgm", "normalized_preferred_label", postgresql_using="gin",
+              postgresql_ops={"normalized_preferred_label": "gin_trgm_ops"}),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     type: Mapped[str] = mapped_column(String, nullable=False)
     preferred_label: Mapped[str] = mapped_column(String, nullable=False)
+    normalized_preferred_label: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String, nullable=False, server_default=text("'active'"))
     current_revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default=text("1"))
     created_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", name="fk_authorities_created_by_id_users", ondelete="SET NULL"))
@@ -61,6 +66,11 @@ class Authority(Base):
     identifiers: Mapped[list[AuthorityIdentifier]] = relationship(back_populates="authority", cascade="all, delete-orphan", passive_deletes=True, lazy="raise")
     created_by: Mapped[User | None] = relationship(foreign_keys=[created_by_id], lazy="raise")
     updated_by: Mapped[User | None] = relationship(foreign_keys=[updated_by_id], lazy="raise")
+
+    @validates("preferred_label")
+    def _normalize_preferred_label(self, _key: str, value: str) -> str:
+        self.normalized_preferred_label = normalize_label(value)
+        return value
 
 
 class Agent(Base):
@@ -94,6 +104,8 @@ class AuthorityLabel(Base):
         CheckConstraint("language IS NULL OR btrim(language) <> ''", name="ck_authority_labels_language"),
         Index("ix_authority_labels_authority_id", "authority_id"),
         Index("ix_authority_labels_normalized_label", "normalized_label"),
+        Index("ix_authority_labels_normalized_label_trgm", "normalized_label", postgresql_using="gin",
+              postgresql_ops={"normalized_label": "gin_trgm_ops"}),
         Index("uq_authority_labels_identity", "authority_id", "label_type", "normalized_label", text("coalesce(language, '')"), unique=True),
     )
 
@@ -153,6 +165,8 @@ def _enforce_authority_derived_values(session: Session, _flush_context: Any, _in
         elif isinstance(obj, AuthorityIdentifier):
             obj.scheme = obj.scheme.strip().casefold()
             obj.normalized_value = normalize_identifier(obj.scheme, obj.value)
+        elif isinstance(obj, Authority):
+            obj.normalized_preferred_label = normalize_label(obj.preferred_label)
         elif isinstance(obj, Agent):
             authority = obj.authority
             if authority is None and obj.authority_id is not None:

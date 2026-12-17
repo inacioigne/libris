@@ -18,6 +18,12 @@ class AuthorityNormalizationTest(unittest.TestCase):
     def test_names(self):
         self.assertEqual(normalize_label("  José   da Silva  "), "jose da silva")
 
+    def test_preferred_label_is_normalized_on_creation_and_update(self):
+        authority = Authority(type="agent", preferred_label="José  da Silva")
+        self.assertEqual(authority.normalized_preferred_label, "jose da silva")
+        authority.preferred_label = "MARIA"
+        self.assertEqual(authority.normalized_preferred_label, "maria")
+
     def test_identifiers(self):
         self.assertEqual(normalize_identifier("ORCID", "0000-0002-1825-0097"), "0000000218250097")
         self.assertEqual(normalize_identifier("viaf", "  123  "), "123")
@@ -28,9 +34,10 @@ class AuthorityPostgresTest(unittest.TestCase):
     def setUp(self):
         self.db = self.enterContext(application_engine.connect())
         self.addCleanup(self.db.begin().rollback)
+        self.db.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS pg_trgm")
         schema = f"authority_{uuid4().hex}"
         self.db.exec_driver_sql(f"CREATE SCHEMA {schema}")
-        self.db.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
+        self.db.exec_driver_sql(f"SET LOCAL search_path TO {schema}, public")
         # Create tables in the isolated schema using the same connection/search_path.
         Base.metadata.create_all(self.db, tables=[User.__table__, Authority.__table__, Agent.__table__, AuthorityLabel.__table__, AuthorityIdentifier.__table__, Work.__table__, WorkContribution.__table__])
         self.session = self.enterContext(Session(self.db))
