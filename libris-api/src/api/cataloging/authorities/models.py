@@ -147,12 +147,12 @@ class AuthorityIdentifier(Base):
     @validates("scheme")
     def _canonicalize_scheme(self, _key: str, value: str) -> str:
         canonical = value.strip().casefold()
-        self.normalized_value = normalize_identifier(canonical, getattr(self, "value", ""))
+        self.normalized_value = normalize_identifier(canonical, self.value or "")
         return canonical
 
     @validates("value")
     def _normalize_value(self, _key: str, value: str) -> str:
-        self.normalized_value = normalize_identifier(getattr(self, "scheme", ""), value)
+        self.normalized_value = normalize_identifier(self.scheme or "", value)
         return value
 
 

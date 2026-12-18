@@ -28,6 +28,15 @@ class AuthorityNormalizationTest(unittest.TestCase):
         self.assertEqual(normalize_identifier("ORCID", "0000-0002-1825-0097"), "0000000218250097")
         self.assertEqual(normalize_identifier("viaf", "  123  "), "123")
 
+    def test_identifier_normalization_is_independent_of_assignment_order(self):
+        value = "0000-0002-1825-0097"
+        for fields in ({"scheme": " ORCID ", "value": value}, {"value": value, "scheme": " ORCID "}):
+            with self.subTest(fields=list(fields)):
+                identifier = AuthorityIdentifier(**fields)
+                self.assertEqual(identifier.scheme, "orcid")
+                self.assertEqual(identifier.value, value)
+                self.assertEqual(identifier.normalized_value, "0000000218250097")
+
 
 @unittest.skipUnless(os.getenv("LIBRIS_TEST_DATABASE") == "1", "requer PostgreSQL descartável")
 class AuthorityPostgresTest(unittest.TestCase):

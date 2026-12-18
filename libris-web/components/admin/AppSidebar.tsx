@@ -45,8 +45,8 @@ const navItems: NavItem[] = [
     label: "Autoridades",
     path: "/admin/authority",
     subItems: [
-      { key: "authorityAgent", path: "/admin/authority" },
-      { key: "newAuthority", path: "/admin/authority/new" },
+      { key: "authorityAgent", label: "Gerenciar autoridades", path: "/admin/authority" },
+      { key: "newAuthority", label: "Nova autoridade", path: "/admin/authority/new" },
     ],
   },
 ];
@@ -144,7 +144,7 @@ export function AppSidebar() {
                           aria-current={
                             isActive(subItem.path, true) ? "page" : undefined
                           }
-                          className={itemClassName(isActive(subItem.path))}
+                          className={itemClassName(isActive(subItem.path) && !(subItem.key === "authorityAgent" && isActive("/admin/authority/new")))}
                         >
                           <span className="min-w-0 truncate">
                             {subItem.label}
