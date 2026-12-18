@@ -35,6 +35,23 @@ class AgentCreateRequest(BaseModel):
         return value
 
 
+class AgentUpdateRequest(AgentCreateRequest):
+    """Envelope de substituição integral; ao contrário de criação não há defaults em data."""
+
+    @field_validator("data")
+    @classmethod
+    def require_complete_envelope(cls, value: dict[str, Any]) -> dict[str, Any]:
+        missing = {"preferred_label", "sort_label", "content", "labels", "identifiers"} - value.keys()
+        if missing:
+            raise ValueError("data deve informar preferred_label, sort_label, content, labels e identifiers")
+        return value
+
+
+class AgentMatchRequest(AgentCreateRequest):
+    model_config = ConfigDict(extra="forbid")
+    exclude_id: UUID | None = None
+    limit: int = Field(default=10, ge=1, le=50)
+
 class AgentLabelDetail(BaseModel):
     label: str
     label_type: str
@@ -110,6 +127,28 @@ class AgentSearchResult(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class AgentMatchReason(BaseModel):
+    code: str
+    message: str
+
+
+class AgentMatchItem(BaseModel):
+    id: UUID
+    preferred_label: str
+    class_uri: str
+    status: str
+    level: Literal["conflict", "high", "possible"]
+    blocking: bool
+    reasons: list[AgentMatchReason]
+
+
+class AgentMatchResult(BaseModel):
+    items: list[AgentMatchItem]
+    has_conflicts: bool
+    has_matches: bool
+    has_more: bool
 
 class AgentCreated(BaseModel):
     id: UUID

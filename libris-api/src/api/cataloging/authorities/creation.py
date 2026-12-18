@@ -64,3 +64,26 @@ def build_agent_command(profile: Mapping[str, Any], raw_document: Mapping[str, A
         labels=tuple(AuthorityLabelInput(label=item["label"], label_type=item["label_type"], language=item.get("language")) for item in prepared.get("labels", [])),
         identifiers=tuple(AuthorityIdentifierInput(scheme=item["scheme"], value=item["value"], uri=item.get("uri")) for item in prepared.get("identifiers", [])),
     )
+
+
+def build_agent_update_command(profile: Mapping[str, Any], raw_document: Mapping[str, Any]):
+    """Prepara substituição integral sem aplicar defaults às propriedades ausentes."""
+    from api.cataloging.authorities.commands import UpdateAgentCommand
+
+    required = {"preferred_label", "sort_label", "content", "labels", "identifiers"}
+    missing = required - raw_document.keys()
+    if missing:
+        raise AuthorityValidationError([ValidationIssue("required", "/data/" + name, "Campo obrigatório.") for name in sorted(missing)])
+    issues = validate_document(profile, raw_document)
+    supported = {"preferred_label", "sort_label", "content", "labels", "identifiers"}
+    if set(profile["fields"]) - supported:
+        issues.append(ValidationIssue("unsupported_profile_field", "/profile_version", "O profile contém campos incompatíveis com o modelo de autoridade."))
+    if issues:
+        raise AuthorityValidationError(issues)
+    prepared = prepare_document(raw_document, profile)
+    return UpdateAgentCommand(
+        preferred_label=prepared["preferred_label"], class_uri=profile["class_uri"],
+        sort_label=prepared["sort_label"], content=prepared["content"],
+        labels=tuple(AuthorityLabelInput(label=x["label"], label_type=x["label_type"], language=x.get("language")) for x in prepared["labels"]),
+        identifiers=tuple(AuthorityIdentifierInput(scheme=x["scheme"], value=x["value"], uri=x.get("uri")) for x in prepared["identifiers"]),
+    )

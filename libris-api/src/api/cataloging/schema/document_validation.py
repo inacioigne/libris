@@ -20,7 +20,7 @@ def _uri(value: str) -> bool:
 
 def validate_document(profile: Mapping[str, Any], document: object, *, base_path: str = "/data") -> list[ValidationIssue]:
     issues: list[ValidationIssue] = []
-    protected = {"id", "authority_id", "type", "entity_type", "class_uri", "status", "current_revision", "created_by_id", "updated_by_id", "created_at", "updated_at", "normalized_label", "normalized_value"}
+    protected = {"id", "authority_id", "type", "entity_type", "class_uri", "status", "current_revision", "created_by_id", "updated_by_id", "created_at", "updated_at", "normalized_preferred_label", "normalized_label", "normalized_value"}
 
     def fields(definitions: Mapping[str, Any], value: object, path: str) -> None:
         if not isinstance(value, Mapping):

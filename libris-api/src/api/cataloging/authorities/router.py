@@ -1,25 +1,73 @@
 """Protocolo HTTP de criação de autoridades do tipo agente."""
 import logging
+import re
 from urllib.parse import urlsplit
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from api.cataloging.authorities import service
-from api.cataloging.authorities.creation import ProfileResolutionError, build_agent_command, resolve_agent_profile
-from api.cataloging.authorities.exceptions import AuthorityIdentifierConflictError, AuthorityIntegrityError, AuthorityNotFoundError, AuthorityValidationError
+from api.cataloging.authorities.creation import ProfileResolutionError, build_agent_command, build_agent_update_command, resolve_agent_profile
+from api.cataloging.authorities.exceptions import AuthorityError, AuthorityIdentifierConflictError, AuthorityInactiveError, AuthorityIntegrityError, AuthorityNotFoundError, AuthorityRevisionConflictError, AuthorityValidationError
 from api.cataloging.authorities.schemas import (
-    AgentCreateRequest, AgentCreated, AgentDetail, AgentErrorResponse,
+    AgentCreateRequest, AgentCreated, AgentDetail, AgentErrorResponse, AgentMatchRequest, AgentMatchResult,
+    AgentUpdateRequest,
     AgentReferenceResponse, AgentResolveRequest, AgentResolveResponse, AgentSearchResult,
 )
 from api.cataloging.authorities.serialization import agent_detail
 from api.cataloging.authorities.search import search_agents
+from api.cataloging.authorities.matching import find_agent_matches
+from api.cataloging.schema.document_validation import validate_document
 from api.database import get_session
 from api.users.dependencies import get_current_user
 from api.users.models import User
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/authorities/agents", tags=["authorities"])
+
+
+@router.post("/matches", response_model=AgentMatchResult, summary="Identificar possíveis correspondências de agentes",
+    description="Pesquisa consultiva por identificadores globais e nomes/variantes exatos; nomes aproximados usam pg_trgm (limiar 0.75) quando disponível. Conflitos são bloqueantes apenas nas operações efetivas de escrita; nomes homônimos não bloqueiam.",
+    responses={401: {"description": "Credencial ausente ou inválida"}, 403: {"description": "Acesso negado"}, 422: {"description": "Documento parcial inválido ou sem critério utilizável"}, 500: {"description": "Falha interna"}, 503: {"description": "Autenticação indisponível"}})
+def match_agents_endpoint(data: AgentMatchRequest, session: Session = Depends(get_session), current_user: User = Depends(get_current_user)) -> AgentMatchResult:
+    del current_user
+    try:
+        _profile, definition = resolve_agent_profile(session, data.profile_id, data.profile_version)
+        issues = [i for i in validate_document(definition, data.data) if i.code != "required"]
+        if issues:
+            raise AuthorityValidationError(issues)
+        doc = data.data
+        usable = bool(isinstance(doc.get("preferred_label"), str) and doc["preferred_label"].strip())
+        usable = usable or any(isinstance(x, dict) and isinstance(x.get("label"), str) and x["label"].strip() for x in doc.get("labels", []))
+        usable = usable or any(isinstance(x, dict) and isinstance(x.get("scheme"), str) and x["scheme"].strip() and isinstance(x.get("value"), str) and x["value"].strip() for x in doc.get("identifiers", []))
+        if not usable:
+            raise AuthorityValidationError([])
+        return find_agent_matches(session, class_uri=definition["class_uri"], document=doc, exclude_id=data.exclude_id, limit=data.limit)
+    except ProfileResolutionError as error:
+        raise HTTPException(status_code=422, detail={"code": error.code, "message": "Profile ou versão incompatível.", "issues": [{"code": error.code, "field": error.field, "message": "Profile ou versão incompatível."}]}) from None
+    except AuthorityValidationError as error:
+        issues = [{"code": i.code, "field": _http_pointer(i.field), "message": i.message} for i in error.issues]
+        if not issues:
+            issues = [{"code": "match_criteria_required", "field": "/data", "message": "Informe ao menos um nome, forma variante ou identificador utilizável."}]
+        raise HTTPException(status_code=422, detail={"code": error.code, "message": error.message, "issues": issues}) from None
+
+
+def _parse_if_match(value: str | None) -> int:
+    if value is None:
+        raise HTTPException(status_code=428, detail={"code": "if_match_required", "message": "O header If-Match é obrigatório."})
+    if value.startswith("W/"):
+        raise HTTPException(status_code=412, detail={"code": "authority_revision_conflict", "message": "A revisão do agente foi alterada. Recarregue o registro."})
+    if value == "*" or "," in value:
+        raise HTTPException(status_code=400, detail={"code": "invalid_if_match", "message": "Informe uma única revisão forte entre aspas."})
+    if not re.fullmatch(r'"[1-9][0-9]{0,18}"', value):
+        raise HTTPException(status_code=400, detail={"code": "invalid_if_match", "message": "If-Match deve conter uma revisão numérica positiva entre aspas."})
+    try:
+        number = int(value[1:-1])
+    except ValueError:
+        number = 0
+    if number > 2**63 - 1:
+        raise HTTPException(status_code=400, detail={"code": "invalid_if_match", "message": "Revisão inválida."})
+    return number
 
 
 @router.post(
@@ -102,6 +150,65 @@ def get_agent_endpoint(
     except Exception:
         logger.exception("Falha inesperada ao consultar agente")
         raise HTTPException(status_code=500, detail={"code": "internal_error", "message": "Não foi possível consultar o agente."}) from None
+
+
+@router.put("/{agent_id}", status_code=status.HTTP_204_NO_CONTENT,
+    summary="Atualizar integralmente um agente bibliográfico",
+    description="Substitui todo o documento data. preferred_label, sort_label, content, labels e identifiers devem estar presentes; listas vazias limpam coleções. Exige If-Match forte copiado do GET. Após 204, consulte GET para receber o novo ETag.",
+    responses={204: {"description": "Atualização confirmada; sem ETag porque a representação recebida é transformada"},
+        400: {"description": "If-Match inválido"}, 401: {"description": "Não autenticado"}, 403: {"description": "Acesso negado"},
+        404: {"model": AgentErrorResponse}, 409: {"model": AgentErrorResponse}, 412: {"model": AgentErrorResponse},
+        422: {"description": "Envelope ou documento inválido"}, 428: {"description": "If-Match ausente"},
+        500: {"description": "Falha interna"}, 503: {"description": "Autenticação indisponível"}})
+def update_agent_endpoint(agent_id: UUID, data: AgentUpdateRequest, response: Response,
+    if_match: str | None = Header(default=None, alias="If-Match"),
+    session: Session = Depends(get_session), current_user: User = Depends(get_current_user)) -> Response:
+    del response
+    expected_revision = _parse_if_match(if_match)
+    try:
+        authority = service.get_agent(session, agent_id)
+        agent = authority.agent
+        if agent.profile_id is None or agent.profile_version is None:
+            raise HTTPException(status_code=409, detail={"code": "agent_profile_binding_required", "message": "O agente precisa de um perfil vinculado antes da edição."})
+        if (data.profile_id, data.profile_version) != (agent.profile_id, agent.profile_version):
+            raise HTTPException(status_code=409, detail={"code": "agent_profile_mismatch", "message": "O perfil informado não corresponde ao registro."})
+        _profile, definition = resolve_agent_profile(session, agent.profile_id, agent.profile_version)
+        if definition["class_uri"] != agent.class_uri:
+            raise RuntimeError("Persisted agent profile binding is inconsistent")
+        command = build_agent_update_command(definition, data.data)
+        service.update_agent(session=session, agent_id=agent_id, data=command, user_id=current_user.id, expected_revision=expected_revision)
+        session.commit()
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    except HTTPException:
+        session.rollback()
+        raise
+    except ProfileResolutionError as error:
+        session.rollback()
+        raise HTTPException(status_code=500, detail={"code": "invalid_persisted_profile", "message": "A definição vinculada ao agente está inválida."}) from None
+    except AuthorityNotFoundError as error:
+        session.rollback()
+        raise HTTPException(status_code=404, detail={"code": error.code, "message": error.message}) from None
+    except AuthorityInactiveError as error:
+        session.rollback()
+        raise HTTPException(status_code=409, detail={"code": error.code, "message": error.message}) from None
+    except AuthorityRevisionConflictError:
+        session.rollback()
+        raise HTTPException(status_code=412, detail={"code": "authority_revision_conflict", "message": "O registro foi alterado por outro usuário. Recarregue o agente antes de salvar novamente."}) from None
+    except AuthorityIdentifierConflictError:
+        session.rollback()
+        raise HTTPException(status_code=409, detail={"code": "identifier_already_in_use", "message": "Identificador já associado a outra autoridade."}) from None
+    except AuthorityValidationError as error:
+        session.rollback()
+        issues = [{"code": i.code, "field": _http_pointer(i.field), "message": i.message} for i in error.issues]
+        raise HTTPException(status_code=422, detail={"code": error.code, "message": error.message, "issues": issues}) from None
+    except AuthorityIntegrityError:
+        session.rollback()
+        logger.exception("Falha de integridade na atualização de agente")
+        raise HTTPException(status_code=500, detail={"code": "internal_error", "message": "Não foi possível atualizar o agente."}) from None
+    except Exception:
+        session.rollback()
+        logger.exception("Falha inesperada na atualização de agente")
+        raise HTTPException(status_code=500, detail={"code": "internal_error", "message": "Não foi possível atualizar o agente."}) from None
 
 
 @router.get("", response_model=AgentSearchResult, summary="Pesquisar agentes bibliográficos",
