@@ -10,6 +10,7 @@ from api.cataloging.schema.import_profile import validate_definition
 from api.cataloging.schema.models import CatalogingProfileVersion
 from api.cataloging.workspaces.models import Workspace, WorkspaceRevision, WorkspaceRevisionProfile
 from api.cataloging.workspaces.permissions import workspace_not_found, workspace_owner_filter
+from api.cataloging.workspaces.reference_validation import validate_references
 from api.cataloging.workspaces.schemas import ValidationIssue, ValidationProfile, WorkspaceValidation
 
 
@@ -60,6 +61,7 @@ def validate_snapshot(session: Session, workspace_id: UUID, user_id: UUID) -> tu
     if not rows or rows[0].revision_no is None:
         raise workspace_not_found()
     issues: list[ValidationIssue] = []
+    warnings: list[ValidationIssue] = []
     profiles: list[ValidationProfile] = []
     for row in rows:
         try:
@@ -75,16 +77,18 @@ def validate_snapshot(session: Session, workspace_id: UUID, user_id: UUID) -> tu
             issues.append(ValidationIssue(code='type', message='Esperado um objeto.', field=path or '/'))
             continue
         _fields(definition['fields'], entity, path, issues)
+        reference_errors, reference_warnings = validate_references(session, definition, entity, base_path=path)
+        issues.extend(reference_errors)
+        warnings.extend(reference_warnings)
     return WorkspaceValidation(workspace_id=workspace_id, revision=rows[0].revision_no,
-                               profiles=profiles, valid=not issues, errors=issues, warnings=[]), rows[0].content
+                               profiles=profiles, valid=not issues, errors=issues, warnings=warnings), rows[0].content
 
 
 def validate(session: Session, workspace_id: UUID, user_id: UUID) -> WorkspaceValidation:
     result, _ = validate_snapshot(session, workspace_id, user_id)
-    if result.valid:
-        session.execute(update(WorkspaceRevision).where(
-            WorkspaceRevision.workspace_id == workspace_id,
-            WorkspaceRevision.revision_no == result.revision,
-        ).values(valid=True))
-        session.commit()
+    session.execute(update(WorkspaceRevision).where(
+        WorkspaceRevision.workspace_id == workspace_id,
+        WorkspaceRevision.revision_no == result.revision,
+    ).values(valid=result.valid))
+    session.commit()
     return result
