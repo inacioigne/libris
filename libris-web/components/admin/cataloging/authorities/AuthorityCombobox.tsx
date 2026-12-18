@@ -5,8 +5,8 @@ import { authorityClass } from "@/lib/authorities/references";
 import { searchAuthorityAgents } from "./actions";
 
 type Props = { id: string; placeholder?: string; error?: string; inputRef: Ref<HTMLInputElement>;
-  onBlur(): void; select(agent: AgentReference): void; cancel?(): void };
-export function AuthorityCombobox({ id, placeholder, error, inputRef, onBlur, select, cancel }: Props) {
+  onBlur(): void; select(agent: AgentReference): void; cancel?(): void; quickCreate?(query: string): void };
+export function AuthorityCombobox({ id, placeholder, error, inputRef, onBlur, select, cancel, quickCreate }: Props) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -66,6 +66,7 @@ export function AuthorityCombobox({ id, placeholder, error, inputRef, onBlur, se
       </li>)}
     </ul>
     <p id={id + "-status"} aria-live="polite">{q.length < 2 ? "Digite pelo menos 2 caracteres." : message}</p>
+    {quickCreate && <button type="button" className="block underline" onClick={() => quickCreate(q)}>+ Cadastrar novo agente</button>}
     {failed && <button type="button" onClick={() => { clear(); setOpen(true); setAttempt(n => n + 1); }}>Tentar novamente</button>}
   </div>;
 }

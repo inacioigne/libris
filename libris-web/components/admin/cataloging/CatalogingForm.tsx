@@ -5,50 +5,11 @@ import { AuthorityProvider } from "./authorities/AuthorityProvider";
 import { SectionRenderer } from "./SectionRenderer";
 import { saveDraft, updateDraft } from "@/app/admin/workspaces/new/[template]/actions";
 import { publishDraft, validateDraft } from "@/app/admin/workspaces/new/[template]/actions";
-import { getJsonPointer, parseJsonPointer } from "@/lib/json-pointer";
+import { parseJsonPointer } from "@/lib/json-pointer";
+import { defaults, serialized } from "@/lib/forms/serialization";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-function transform(form: ResolvedForm, document: Record<string, unknown>, forEditing: boolean) {
-  const output = structuredClone(document);
-  function visit(fields: ResolvedForm["sections"][number]["fields"], scope: Record<string, unknown>, parent: string) {
-    for (const field of fields) {
-      const pointer = field.path.slice(parent.length);
-      const value = getJsonPointer(scope, pointer);
-      if (field.fields) {
-        for (const row of Array.isArray(value) ? value : [value]) {
-          if (row && typeof row === "object") visit(field.fields, row as Record<string, unknown>, field.path);
-        }
-      } else if (field.repeatable && Array.isArray(value)) {
-        assign(scope, pointer, value.map(item => {
-          const wrapped = item !== null && typeof item === "object" && "value" in item;
-          if (forEditing) return wrapped ? item : { value: item };
-          return wrapped ? item.value : item;
-        }));
-      } else if (forEditing && value === undefined) {
-        assign(scope, pointer, field.repeatable ? [] : "");
-      }
-    }
-  }
-  for (const section of form.sections) visit(section.fields, output, "");
-  return output;
-}
-
-function assign(scope: Record<string, unknown>, pointer: string, value: unknown) {
-  const segments = parseJsonPointer(pointer);
-  for (const key of segments.slice(0, -1)) {
-    if (!scope[key] || typeof scope[key] !== "object") scope[key] = {};
-    scope = scope[key] as Record<string, unknown>;
-  }
-  scope[segments.at(-1)!] = value;
-}
-
-function defaults(form: ResolvedForm, initial?: Record<string, unknown>) {
-  return transform(form, initial ?? {}, true);
-}
-function serialized(form: ResolvedForm, values: Record<string, unknown>) {
-  return transform(form, values, false);
-}
 export function CatalogingForm({ template, form, content, readOnly = false, workspaceId, revision }: {
 
   template: { id: string; version: string }; form: ResolvedForm; content?: Record<string, unknown>; readOnly?: boolean; workspaceId?: string; revision?: number;

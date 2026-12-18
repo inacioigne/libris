@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test:session": "node --conditions=react-server --import tsx --test tests/session.integration.test.ts",
     "test:api": "node --conditions=react-server --import tsx --test tests/api-client.test.ts tests/authorities.test.ts tests/cataloging-profiles.test.ts tests/workspaces.test.ts tests/new-workspace.test.ts && node --import tsx --test tests/profile-form.test.tsx",
+    "test:agent-quick-create": "node --import tsx --test tests/agent-quick-create.test.tsx tests/agent-quick-create-actions.test.ts",
     "test:authority-field": "node --import tsx --test tests/authority-actions.test.ts tests/authority-references.test.ts tests/authority-field.test.tsx tests/agent-templates.test.ts"
   },
   "dependencies": {

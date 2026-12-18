@@ -21,4 +21,7 @@ Exemplo de contribuição serializada:
 {"contributions":[{"agent":"550e8400-e29b-41d4-a716-000000000000","roles":["http://id.loc.gov/vocabulary/relators/aut"]}]}
 ```
 
-Na etapa 12, o Drawer poderá passar o AgentCreated ao mesmo callback de seleção que recebe AgentReference: ele registra a referência compacta no provider e atualiza apenas o UUID no controlador. Nenhum cadastro é realizado pelo autocomplete.
+A ação **+ Cadastrar novo agente** abre o [cadastro rápido](./agent-quick-create.md) sem
+ alterar o valor atual. O Drawer passa o agente criado (ou uma correspondência ativa)
+ao mesmo callback usado pelo autocomplete: a referência compacta é registrada no provider
+e apenas o UUID é gravado no controlador do campo de origem.

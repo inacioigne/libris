@@ -41,6 +41,7 @@ test("formulário dinâmico: lotes, reabertura, edição por teclado e documento
   stub("../app/admin/workspaces/new/[template]/actions", {
     updateDraft: async (data: FormData) => { saved = String(data.get("content_json")); },
   });
+  stub("../components/admin/cataloging/authorities/quick-create-actions", {});
   stub("next/navigation", { useRouter: () => ({}) });
   stub("../components/admin/workspaces/languages", { resolveVocabulary: async () => null });
   const { createRoot } = load("react-dom/client") as typeof import("react-dom/client");
