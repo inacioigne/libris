@@ -33,25 +33,46 @@ function AuthorityControl({ label, required, readOnly, placeholder, lookup, valu
   }
   return <div role="group" aria-labelledby={id + "-label"}
     aria-describedby={error ? id + "-error" : undefined} className="space-y-2">
+
     <label id={id + "-label"} htmlFor={id}>{label}{required && " (obrigatório)"}</label>
+
     {!supported ? <p>Autoridade ainda não suportada. {value}</p> : <>
+
       {value && <div className="space-y-1 rounded-lg border border-default p-3">
-        {reference ? <><strong>{reference.preferred_label}</strong> · {authorityClass(reference.class_uri)}
+        {reference ? <>
+          <strong>{reference.preferred_label}</strong> · {authorityClass(reference.class_uri)}
           {reference.status === "inactive" && <p>Esta autoridade está inativa. Verifique a referência antes da publicação.</p>}</> :
-          <><p aria-live="polite">{!isAuthorityId(value) ? "Referência ainda não vinculada a uma autoridade." :
-            entry === "missing" ? "Autoridade não encontrada." : typeof entry === "object" && "error" in entry ? entry.error : "Resolvendo autoridade…"}</p>
-            <small>{value}</small></>}
+          <>
+            <p aria-live="polite">{!isAuthorityId(value) ? "Referência ainda não vinculada a uma autoridade." :
+              entry === "missing" ? "Autoridade não encontrada." : typeof entry === "object" && "error" in entry ? entry.error : "Resolvendo autoridade…"}</p>
+            <small>{value}</small></>
+        }
+
         {typeof entry === "object" && "error" in entry && <button type="button" onClick={retry}>Tentar novamente</button>}
         {!readOnly && <div className="flex gap-3 underline">
           <button type="button" data-authority-replace={!replacing || undefined} ref={!replacing ? inputRef : undefined} onClick={() => setReplacing(!replacing)}>{replacing ? "Cancelar substituição" : "Substituir"}</button>
           <button type="button" onClick={() => { change(""); blur(); }}>Remover</button>
         </div>}
       </div>}
-      {!readOnly && (!value || replacing) && <AuthorityCombobox id={id} placeholder={placeholder} error={error}
-        inputRef={inputRef} onBlur={blur} select={select} cancel={() => setReplacing(false)} quickCreate={setQuickQuery} />}
-      {!readOnly && quickQuery !== null && <AgentQuickCreateDrawer query={quickQuery}
+
+      {
+        !readOnly && (!value || replacing) && 
+        <AuthorityCombobox
+          id={id} placeholder={placeholder} error={error}
+          inputRef={inputRef}
+          onBlur={blur}
+          select={select}
+          cancel={() => setReplacing(false)}
+          quickCreate={setQuickQuery} />
+      }
+      
+      {
+      !readOnly && quickQuery !== null && 
+      <AgentQuickCreateDrawer 
+      query={quickQuery}
         select={agent => { select(agent); setQuickQuery(null); restoreFocus(); }}
-        cancel={() => { setQuickQuery(null); restoreFocus(); }} />}
+        cancel={() => { setQuickQuery(null); restoreFocus(); }} />
+        }
     </>}
     {error && <p id={id + "-error"} role="alert">{error}</p>}
   </div>;

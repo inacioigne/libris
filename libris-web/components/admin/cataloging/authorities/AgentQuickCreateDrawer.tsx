@@ -85,6 +85,7 @@ export function AgentQuickCreateDrawer({ query, select, cancel }: {
   }
 
   async function submit(document: Record<string, unknown>) {
+    // console.log("[DEBUG..]", document);
     if (!form || submitting.current || blocked) return;
     submitting.current = true;
     setBusy(true);
@@ -135,10 +136,13 @@ export function AgentQuickCreateDrawer({ query, select, cancel }: {
       className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-xl overflow-y-auto overscroll-contain border-l border-default bg-white p-6 text-black backdrop:bg-black/50 dark:bg-zinc-900 dark:text-white">
       <h2 id={id + "-title"} className="text-xl font-semibold">Cadastrar novo agente</h2>
       <p id={id + "-description"}>Cadastre uma autoridade para vinculá-la ao campo de origem.</p>
-      <form className="mt-4 space-y-4" aria-busy={busy} onSubmit={event => {
-        event.stopPropagation();
-        void methods.handleSubmit(submit)(event);
-      }}>
+      <form
+        className="mt-4 space-y-4"
+        aria-busy={busy}
+        onSubmit={event => {
+          event.stopPropagation();
+          void methods.handleSubmit(submit)(event);
+        }}>
         <fieldset disabled={busy} className="space-y-4">
           <label className="block">Tipo de agente
             <select ref={typeSelect} value={type} onChange={event => changeType(event.target.value)}
@@ -170,6 +174,7 @@ export function AgentQuickCreateDrawer({ query, select, cancel }: {
           </section>}
           <div className="flex flex-wrap justify-end gap-3 border-t border-default pt-4">
             <button type="button" onClick={close} className="rounded-lg border border-default px-4 py-2">Cancelar</button>
+
             <button type="submit" disabled={!form || blocked}
               className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:opacity-50">
               {matches && !blocked ? "Confirmar cadastro e vincular" : "Cadastrar e vincular"}
