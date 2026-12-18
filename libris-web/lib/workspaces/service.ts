@@ -3,6 +3,46 @@ import "server-only";
 import { authenticatedApiFetch } from "@/lib/api/client";
 import type { ApiResult } from "@/lib/api/types";
 import type { WorkspaceCreate, WorkspaceCreated, WorkspaceDetail } from "./types";
+import { resolveAgents } from "@/lib/authorities/service";
+import { isAuthorityId } from "@/lib/authorities/references";
+import type { AgentReference } from "@/lib/authorities/types";
+
+export type PresentedAgent = { id: string; preferred_label: string | null; status: string | null; resolution: "resolved" | "missing" | "invalid" | "error" };
+
+/** Presentation-only resolution. The workspace's authors array remains UUIDs. */
+export async function resolveWorkspaceAgents(ids: readonly string[]): Promise<Map<string, PresentedAgent>> {
+  const result = new Map<string, PresentedAgent>();
+  const unique = new Map<string, string>();
+  for (const id of ids) {
+    const key = id.toLowerCase();
+    if (!unique.has(key)) unique.set(key, id);
+    if (!isAuthorityId(id)) result.set(key, { id, preferred_label: null, status: null, resolution: "invalid" });
+  }
+  const valid = [...unique.entries()].filter(([, id]) => isAuthorityId(id));
+  for (let start = 0; start < valid.length; start += 100) {
+    const batch = valid.slice(start, start + 100);
+    let response: Awaited<ReturnType<typeof resolveAgents>>;
+    try {
+      response = await resolveAgents(batch.map(([, id]) => id));
+    } catch {
+      for (const [key, id] of batch) result.set(key, { id, preferred_label: null, status: null, resolution: "error" });
+      continue;
+    }
+    if (response.status !== "ok") {
+      for (const [key, id] of batch) result.set(key, { id, preferred_label: null, status: null, resolution: "error" });
+      continue;
+    }
+    const found = new Map<string, AgentReference>(response.data.items.map(item => [item.id.toLowerCase(), item]));
+    const missing = new Set(response.data.missing_ids.map(id => id.toLowerCase()));
+    for (const [key, id] of batch) {
+      const agent = found.get(key);
+      result.set(key, agent
+        ? { id, preferred_label: agent.preferred_label, status: agent.status, resolution: "resolved" }
+        : { id, preferred_label: null, status: null, resolution: missing.has(key) ? "missing" : "error" });
+    }
+  }
+  return result;
+}
 
 export type WorkspaceList = {
   items: {

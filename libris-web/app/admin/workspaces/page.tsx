@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { listWorkspaces, type WorkspaceList } from "@/lib/workspaces/service";
+import { listWorkspaces, resolveWorkspaceAgents, type WorkspaceList } from "@/lib/workspaces/service";
 import { CardWorkspace } from "@/components/admin/workspaces/cardWorkspace";
 
 const workspacePath = "/admin/workspaces";
@@ -34,24 +34,21 @@ async function WorkspaceResults({
         </p>
       )}
       {result.status === "error" && <p>Não foi possível carregar as catalogações.</p>}
-      {result.status === "ok" && <WorkspaceTable {...result.data} />}
+      {result.status === "ok" && <WorkspaceTable data={result.data} />}
     </>
   );
 }
 
-function WorkspaceTable({
-  items,
-  total,
-  limit,
-  offset,
-}: WorkspaceList) {
+async function WorkspaceTable({ data }: { data: WorkspaceList }) {
+  const { items, total, limit, offset } = data;
+  const resolutions = await resolveWorkspaceAgents(items.flatMap(item => item.authors));
   return (
     <>
       {items.length === 0 ? (
         <p>{total === 0 ? "Nenhuma catalogação encontrada." : "Nenhuma catalogação nesta página."}</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {items.map((item) => <CardWorkspace key={item.id} workspace={item} />)}
+          {items.map((item) => <CardWorkspace key={item.id} workspace={{ ...item, resolvedAuthors: item.authors.map(id => resolutions.get(id.toLowerCase())) }} />)}
         </div>
       )}
 

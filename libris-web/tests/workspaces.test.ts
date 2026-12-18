@@ -17,7 +17,9 @@ client.exports = { authenticatedApiFetch: async (...args: unknown[]) => {
   calls.push(args);
   return response;
 } };
+load("../lib/authorities/service");
 const { createWorkspace, listWorkspaces, updateWorkspace, validateWorkspace, publishWorkspace } = load("../lib/workspaces/service") as typeof import("../lib/workspaces/service");
+const { resolveWorkspaceAgents } = load("../lib/workspaces/service") as typeof import("../lib/workspaces/service");
 client.exports = original;
 
 const path = "/bibliographic/workspaces";
@@ -61,6 +63,33 @@ test("preserva o contrato público da listagem", async () => {
   calls.length = 0;
   assert.deepEqual(await listWorkspaces(query), { status: "ok", data });
   assert.deepEqual(calls, [[path, { query }]]);
+});
+
+test("resolve referências de apresentação em lotes, deduplica por UUID e preserva ausências", async () => {
+  const first = "e109d284-b417-43db-aa3f-a50202c932d2";
+  const second = "550e8400-e29b-41d4-a716-446655440000";
+  response = { status: "ok", statusCode: 200, etag: null, location: null, data: {
+    items: [{ id: first, preferred_label: "Machado de Assis", class_uri: "urn:person", status: "inactive" }],
+    missing_ids: [second],
+  } };
+  calls.length = 0;
+  const mapped = await resolveWorkspaceAgents([first, second, first.toUpperCase(), "inválido"]);
+  assert.equal(mapped.get(first)?.preferred_label, "Machado de Assis");
+  assert.equal(mapped.get(first)?.status, "inactive");
+  assert.equal(mapped.get(second)?.resolution, "missing");
+  assert.equal(mapped.get("inválido")?.resolution, "invalid");
+  assert.equal(calls.length, 1);
+  assert.deepEqual((calls[0][1] as { json: { ids: string[] } }).json.ids, [first, second]);
+});
+
+test("divide resolução em consultas de no máximo 100 UUIDs e preserva falhas por lote", async () => {
+  const ids = Array.from({ length: 205 }, (_, index) => `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`);
+  response = { status: "error", statusCode: null, reason: "network" };
+  calls.length = 0;
+  const mapped = await resolveWorkspaceAgents(ids);
+  assert.deepEqual(calls.map(call => (call[1] as { json: { ids: string[] } }).json.ids.length), [100, 100, 5]);
+  assert.equal(mapped.get(ids[0])?.resolution, "error");
+  assert.equal(mapped.get(ids[204])?.resolution, "error");
 });
 
 test("atualiza o conteúdo integral com If-Match e expõe validação e publicação", async () => {

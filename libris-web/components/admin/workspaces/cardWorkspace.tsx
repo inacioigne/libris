@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CgDetailsMore } from "react-icons/cg";
 import { MdDeleteOutline } from "react-icons/md";
 import { RiFileEditLine } from "react-icons/ri";
+import type { PresentedAgent } from "@/lib/workspaces/service";
 
 export type WorkspaceCardData = {
   id: string;
@@ -10,6 +11,7 @@ export type WorkspaceCardData = {
   title: string | null;
   authors: string[];
   updated_at: string;
+  resolvedAuthors?: (PresentedAgent | undefined)[];
 };
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", {
@@ -42,7 +44,13 @@ export function CardWorkspace({ workspace }: { workspace: WorkspaceCardData }) {
           </span>
         </div>
         <p className="mb-4 text-sm text-body">
-          {workspace.authors.length ? workspace.authors.join(", ") : "Autores não informados"}
+          {!workspace.authors.length ? "Autores não informados" : workspace.authors.map((id, index) => {
+            const resolved = workspace.resolvedAuthors?.[index];
+            const text = resolved?.resolution === "resolved" ? resolved.preferred_label ?? "Autoridade não encontrada" :
+              resolved?.resolution === "missing" ? "Autoridade não encontrada" :
+              resolved?.resolution === "invalid" ? "Referência inválida" : "Não foi possível resolver o nome";
+            return <span key={`${id}:${index}`}>{index > 0 && ", "}{text}{resolved?.status === "inactive" && <small className="ml-1 text-xs">(inativa)</small>}</span>;
+          })}
         </p>
         <dl className="grid grid-cols-2 gap-2 border-t border-default pt-3 text-sm">
           <div>
