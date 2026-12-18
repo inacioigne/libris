@@ -37,6 +37,7 @@ class AgentSearchQueryTest(unittest.TestCase):
         sql = str(session.statements[-1].compile(dialect=postgresql.dialect()))
         self.assertIn("row_number() OVER (PARTITION BY agent_matches.authority_id", sql)
         self.assertIn("ESCAPE", sql)
+        self.assertIn("HAVING count(distinct(agent_matches.source)) = 1", sql)
         self.assertIn("LIMIT", sql)
 
     def test_identifier_and_name_are_both_required_when_combined(self):

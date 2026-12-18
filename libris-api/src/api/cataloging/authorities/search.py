@@ -89,7 +89,10 @@ def search_agents(
         Agent, Agent.authority_id == Authority.id).where(*conditions).cte("agent_base")
     if candidates:
         matches = union_all(*candidates).cte("agent_matches")
-        required_sources = 2 if q is not None and identifier_pairs else 1
+        # A free-text query searches names OR identifiers. It becomes an AND
+        # only when the caller explicitly supplies q together with an exact
+        # scheme/identifier filter.
+        required_sources = 2 if q is not None and scheme is not None and identifier is not None else 1
         eligible_ids = select(matches.c.authority_id).group_by(matches.c.authority_id).having(
             func.count(func.distinct(matches.c.source)) == required_sources)
         ranked = select(matches.c.authority_id, matches.c.rank, matches.c.match_type,
