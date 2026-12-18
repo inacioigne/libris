@@ -35,27 +35,23 @@ async function WorkspaceDetails({ params }: PageProps) {
       <div>
         <h1 className="text-2xl font-semibold">{template.data.name ?? template.data.id}</h1>
         <p>Template {workspace.template.id} · Revisão {workspace.revision}</p>
-        {/* <p className="text-sm">
-          
-          Situação: {stateLabels[workspace.state] ?? workspace.state}
-          </p> */}
-          {
-            workspace.state === 'open' && 
-            <div className="flex gap-2 mt-1">
+        {
+          workspace.state === 'open' &&
+          <div className="flex gap-2 mt-1">
             <span className="rounded bg-blue-100 border border-blue-200 text-xs font-medium text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 px-1.5 py-0.5 ">
               Em edição
             </span>
             {
               workspace.valid === false ?
-              <span className="rounded border border-amber-200 bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800 dark:border-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-                Validação pendente
-              </span> :
-              <span className="rounded border border-green-200 bg-green-100 px-1.5 py-0.5 text-xs font-medium text-green-800 dark:border-green-800 dark:bg-green-900/40 dark:text-green-300">
-                Validação concluída
-              </span>
+                <span className="rounded border border-amber-200 bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800 dark:border-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                  Validação pendente
+                </span> :
+                <span className="rounded border border-green-200 bg-green-100 px-1.5 py-0.5 text-xs font-medium text-green-800 dark:border-green-800 dark:bg-green-900/40 dark:text-green-300">
+                  Validação concluída
+                </span>
             }
-            </div>
-          }
+          </div>
+        }
 
       </div>
       {workspace.state === "open" && <div className="flex flex-wrap items-start gap-2">

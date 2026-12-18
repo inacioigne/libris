@@ -34,9 +34,12 @@ export default async function TemplatePage({ params }: Props) {
   return (
     <main className="space-y-4 p-4 sm:p-6">
       <h1 className="text-2xl font-semibold">
-        {result.data.name}
+        {result.data.label}
       </h1>
-      <CatalogingForm key={template} template={result.data} form={form} />
+      <CatalogingForm
+        key={template}
+        template={result.data}
+        form={form} />
     </main>
   );
 }

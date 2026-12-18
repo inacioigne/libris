@@ -1,0 +1,119 @@
+{
+  "schema_version": 2,
+  "id": "bibframe-work-default",
+  "version": "2.0.0",
+  "label": "Obra BIBFRAME",
+  "entity_type": "work",
+  "class_uri": "http://id.loc.gov/ontologies/bibframe/Work",
+  "status": "published",
+  "namespaces": {
+    "bf": "http://id.loc.gov/ontologies/bibframe/",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "dcterms": "http://purl.org/dc/terms/",
+    "skos": "http://www.w3.org/2004/02/skos/core#"
+  },
+  "fields": {
+    "title": {
+      "label": "Título",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/title",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Title",
+      "value_type": "resource",
+      "datatype": null,
+      "min_occurs_on_publish": 1,
+      "max_occurs": 1,
+      "lookup": null,
+      "constraints": null,
+      "fields": {
+        "main_title": {
+          "label": "Título principal",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/mainTitle",
+          "class_uri": null,
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "lookup": null,
+          "constraints": {
+            "min_length": 1,
+            "max_length": 500,
+            "non_blank": true
+          },
+          "fields": null
+        },
+        "subtitle": {
+          "label": "Subtítulo",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/subtitle",
+          "class_uri": null,
+          "value_type": "literal",
+          "datatype": null,
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": null,
+          "constraints": null,
+          "fields": null
+        }
+      }
+    },
+    "language": {
+      "label": "Idioma",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/language",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Language",
+      "value_type": "reference",
+      "datatype": null,
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "lookup": {
+        "kind": "vocabulary",
+        "id": "loc-languages",
+        "scheme_uri": "http://id.loc.gov/vocabulary/languages"
+      },
+      "constraints": null,
+      "fields": null
+    },
+    "contributions": {
+      "label": "Contribuições",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/contribution",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Contribution",
+      "value_type": "resource",
+      "datatype": null,
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "lookup": null,
+      "constraints": null,
+      "fields": {
+        "agent": {
+          "label": "Agente",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/agent",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Agent",
+          "value_type": "reference",
+          "datatype": null,
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "authority",
+            "id": "agent",
+            "scheme_uri": null
+          },
+          "constraints": null,
+          "fields": null
+        },
+        "roles": {
+          "label": "Papéis",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/role",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Role",
+          "value_type": "reference",
+          "datatype": null,
+          "min_occurs_on_publish": 0,
+          "max_occurs": null,
+          "lookup": {
+            "kind": "vocabulary",
+            "id": "loc-relators",
+            "scheme_uri": null
+          },
+          "constraints": null,
+          "fields": null
+        }
+      }
+    }
+  }
+}
