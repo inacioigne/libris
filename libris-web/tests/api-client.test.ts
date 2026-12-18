@@ -136,3 +136,43 @@ test("distingue falha de rede, timeout e cancelamento explícito", async () => {
   assert.equal(aborted.status, "error");
   if (aborted.status === "error") assert.equal(aborted.reason, "aborted");
 });
+
+test("sanitiza erros de domínio inclusive em 400, sem perder JSON Pointer", async () => {
+  const hidden = Object.fromEntries(["input", "ctx", "token", "access_token", "refresh_token",
+    "authorization", "password", "traceback", "stack", "SQL"].map(key => [key, "secret"]));
+  const issue = { code: "required", field: "/data/preferred_label", message: "Campo obrigatório." };
+  const detail = { code: "authority_validation_error", message: "Dados do agente inválidos." };
+  for (const status of [400, 409, 412, 422, 428]) {
+    globalThis.fetch = async () => Response.json({
+      ...hidden, detail: { ...hidden, ...detail, issues: [{ ...hidden, ...issue }] },
+    }, { status });
+    const result = await publicApiFetch("/works");
+    assert.ok("detail" in result);
+    assert.deepEqual(result.detail, { ...detail, issues: [issue] });
+    if (status === 400) {
+      assert.equal(result.status, "error");
+      assert.equal(result.reason, "http");
+      assert.equal(result.statusCode, 400);
+    }
+  }
+});
+
+test("mantém limites de strings, listas e profundidade nos detalhes", async () => {
+  const issue = { code: "x", message: "a".repeat(1001), field: "/data/labels/0/label" };
+  globalThis.fetch = async () => Response.json({ detail: {
+    issues: Array(51).fill(issue), detail: { detail: { detail: { detail: { message: "deep" } } } },
+  } }, { status: 422 });
+  const result = await publicApiFetch("/works");
+  assert.equal(result.status, "validation_error");
+  assert.deepEqual(result.detail, {
+    issues: Array(50).fill({ ...issue, message: "a".repeat(1000) }),
+    detail: { detail: { detail: { detail: { message: undefined } } } },
+  });
+});
+
+test("204 sem representação nem nova tag", async () => {
+  globalThis.fetch = async () => new Response(null, { status: 204 });
+  assert.deepEqual(await publicApiFetch<void>("/works", { method: "PUT" }), {
+    status: "ok", statusCode: 204, data: undefined, etag: null, location: null,
+  });
+});

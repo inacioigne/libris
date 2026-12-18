@@ -17,6 +17,7 @@ export type ApiPreconditionFailed = { status: "precondition_failed"; statusCode:
 export type ApiValidationError = { status: "validation_error"; statusCode: 422; detail?: unknown };
 export type ApiPreconditionRequired = { status: "precondition_required"; statusCode: 428; detail?: unknown };
 export type ApiError = {
+  detail?: unknown;
   status: "error";
   statusCode: number | null;
   reason: "http" | "network" | "timeout" | "aborted" | "invalid_response" | "configuration";

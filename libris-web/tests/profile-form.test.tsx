@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ProfileForm } from "../components/admin/workspaces/ProfileForm";
 import { formSections } from "../lib/cataloging-profiles/form";
-import profile from "../../libris-api/cataloging_profiles/work/1.0.1.json";
+import profile from "./fixtures/work-legacy.json";
 
 function render(initial: Record<string, unknown>, readOnly = false) {
   const sections = profile.sections;

@@ -60,7 +60,7 @@ function safeDetail(value: unknown, depth = 0): unknown {
   if (Array.isArray(value)) return value.slice(0, 50).map((item) => safeDetail(item, depth + 1));
   if (value && typeof value === "object") {
     const safe: Record<string, unknown> = {};
-    for (const key of ["detail", "type", "loc", "msg"]) {
+    for (const key of ["detail", "type", "loc", "msg", "code", "message", "field", "issues"]) {
       if (key in value) safe[key] = safeDetail((value as Record<string, unknown>)[key], depth + 1);
     }
     return safe;
@@ -80,6 +80,7 @@ async function parseErrorDetail(response: Response): Promise<unknown> {
 
 function failureForStatus(statusCode: number, detail?: unknown): ApiResult<never> {
   switch (statusCode) {
+    case 400: return { status: "error", statusCode, reason: "http", ...(detail === undefined ? {} : { detail }) };
     case 401: return { status: "unauthenticated", statusCode };
     case 403: return { status: "forbidden", statusCode };
     case 404: return { status: "not_found", statusCode };
@@ -131,7 +132,7 @@ async function executeRequest<T>(
       redirect: "error",
     });
     if (!response.ok) {
-      const detail = [409, 412, 422, 428].includes(response.status) ? await parseErrorDetail(response) : undefined;
+      const detail = [400, 409, 412, 422, 428].includes(response.status) ? await parseErrorDetail(response) : undefined;
       const result = failureForStatus(response.status, detail);
       if (response.status === 401 && token) await revoke?.().catch(() => undefined);
       return result;

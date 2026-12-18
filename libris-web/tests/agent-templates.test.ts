@@ -26,7 +26,8 @@ test("os templates de agentes resolvem binds, cardinalidade e opções dos JSON 
       assert.equal(group.repeatable, true);
       assert.ok(group.fields?.every(child => child.path.startsWith(group.path + "/")));
     }
-    if (profileId === "agent-person") assert.ok(fields.some(field => field.path === "/content/given_name"));
+    if (templateId === "person-quick") assert.ok(fields.some(field => field.path === "/content/birth_date"));
+    else if (profileId === "agent-person") assert.ok(fields.some(field => field.path === "/content/given_name"));
     else assert.ok(fields.some(field => field.path === "/content/foundation_date") || templateId === "organization-quick");
     const selects = [...fields, ...grouped].filter(field => field.component === "select");
     for (const select of selects) assert.ok(select.options?.length);
