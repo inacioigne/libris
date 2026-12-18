@@ -1,3 +1,4 @@
+import { AuthorityField } from "./fields/AuthorityField";
 import type { ComponentType } from "react";
 import { TextField } from "./fields/TextField";
 import { TextareaField } from "./fields/TextareaField";
@@ -10,5 +11,5 @@ export type FieldViewProps = { name: string; label: string; required?: boolean; 
 export const fieldRegistry: Record<string, ComponentType<FieldViewProps>> = {
   input: TextField, text: TextField, textarea: TextareaField, number: NumberField,
   date: DateField, select: SelectField, "vocabulary-autocomplete": VocabularyField,
-  "authority-autocomplete": TextField,
+  "authority-autocomplete": AuthorityField,
 };
