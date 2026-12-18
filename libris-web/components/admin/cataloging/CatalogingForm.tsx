@@ -66,7 +66,7 @@ export function CatalogingForm({ template, form, content, readOnly = false, work
   const fields = form.sections.flatMap(section => section.fields);
 
   return <FormProvider {...methods}><AuthorityProvider form={form} content={content}>
-    <form onSubmit={methods.handleSubmit(submit)} className="space-y-4">
+    <form onSubmit={readOnly ? event => event.preventDefault() : methods.handleSubmit(submit)} className="space-y-4">
       {
         form.sections.map(
           section => <SectionRenderer key={section.id} section={section} readOnly={readOnly} />

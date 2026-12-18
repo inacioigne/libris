@@ -8,6 +8,8 @@ import type {
   AgentSearchResult, AgentUpdateRequest,
 } from "./types";
 
+import { isAuthorityId } from "./references";
+
 const path = "/authorities/agents";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -34,9 +36,19 @@ export async function resolveAgents(
   ids: readonly string[], options?: AgentRequestOptions,
 ): Promise<ApiResult<AgentResolveResponse>> {
   const json: AgentResolveRequest = { ids: [...ids] };
-  return authenticatedApiFetch<AgentResolveResponse>(`${path}/resolve`, {
+  const result = await authenticatedApiFetch<AgentResolveResponse>(`${path}/resolve`, {
     method: "POST", json, signal: options?.signal,
   });
+  if (result.status !== "ok") return result;
+  const { data, statusCode } = result;
+  if (!Array.isArray(data?.items) || !Array.isArray(data?.missing_ids) ||
+      !data.items.every(item => item && isAuthorityId(item.id) &&
+        typeof item.preferred_label === "string" && item.preferred_label.trim() &&
+        typeof item.class_uri === "string" && typeof item.status === "string") ||
+      !data.missing_ids.every(isAuthorityId)) {
+    return { status: "error", statusCode, reason: "invalid_response" };
+  }
+  return result;
 }
 
 export async function createAgent(payload: AgentCreateRequest): Promise<ApiResult<AgentCreated>> {

@@ -11,11 +11,12 @@ const client = load.cache[clientPath]!;
 const original = client.exports;
 const calls: unknown[][] = [];
 let response: ApiResult<unknown>;
+let batchResponses: ApiResult<unknown>[] = [];
 
 // Load the service against a simulated authenticated client in this test process.
 client.exports = { authenticatedApiFetch: async (...args: unknown[]) => {
   calls.push(args);
-  return response;
+  return batchResponses.shift() ?? response;
 } };
 load("../lib/authorities/service");
 const { createWorkspace, listWorkspaces, updateWorkspace, validateWorkspace, publishWorkspace } = load("../lib/workspaces/service") as typeof import("../lib/workspaces/service");
@@ -92,8 +93,28 @@ test("divide resolução em consultas de no máximo 100 UUIDs e preserva falhas 
   assert.equal(mapped.get(ids[204])?.resolution, "error");
 });
 
+test("mantém resoluções válidas quando outro lote falha e não consulta uma página sem agentes", async () => {
+  const ids = Array.from({ length: 102 }, (_, index) =>
+    `550e8400-e29b-41d4-a716-${String(index).padStart(12, "0")}`);
+  calls.length = 0;
+  assert.equal((await resolveWorkspaceAgents([])).size, 0);
+  assert.equal(calls.length, 0);
+  batchResponses = [
+    { ...created, statusCode: 200, data: { items: [
+      { id: ids[0], preferred_label: "Machado", class_uri: "urn:person", status: "active" },
+      { id: ids[1], preferred_label: "Alencar", class_uri: "urn:person", status: "active" },
+    ], missing_ids: ids.slice(2, 100) } },
+    { ...created, statusCode: 200, data: undefined },
+  ];
+  const mapped = await resolveWorkspaceAgents([...ids, ids[1].toUpperCase(), ids[0]]);
+  assert.deepEqual(ids.slice(0, 3).map(id => mapped.get(id)?.resolution), ["resolved", "resolved", "missing"]);
+  assert.equal(mapped.get(ids[101])?.resolution, "error");
+  assert.deepEqual(calls.map(call => (call[1] as { json: { ids: string[] } }).json.ids),
+    [ids.slice(0, 100), ids.slice(100)]);
+});
+
 test("atualiza o conteúdo integral com If-Match e expõe validação e publicação", async () => {
-  const content = { title: { main_title: "Dom Casmurro" }, identifiers: [{ value: "123" }] };
+  const content = { title: { main_title: "Dom Casmurro" }, contributions: [{ agent: id, roles: ["http://id.loc.gov/vocabulary/relators/aut"] }] };
   response = { status: "ok", statusCode: 204, data: undefined, etag: '"3"', location: null };
   calls.length = 0;
   assert.deepEqual(await updateWorkspace(id, 2, content), response);

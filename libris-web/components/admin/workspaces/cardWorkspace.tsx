@@ -44,13 +44,22 @@ export function CardWorkspace({ workspace }: { workspace: WorkspaceCardData }) {
           </span>
         </div>
         <p className="mb-4 text-sm text-body">
-          {!workspace.authors.length ? "Autores não informados" : workspace.authors.map((id, index) => {
-            const resolved = workspace.resolvedAuthors?.[index];
-            const text = resolved?.resolution === "resolved" ? resolved.preferred_label ?? "Autoridade não encontrada" :
-              resolved?.resolution === "missing" ? "Autoridade não encontrada" :
-              resolved?.resolution === "invalid" ? "Referência inválida" : "Não foi possível resolver o nome";
-            return <span key={`${id}:${index}`}>{index > 0 && ", "}{text}{resolved?.status === "inactive" && <small className="ml-1 text-xs">(inativa)</small>}</span>;
-          })}
+          {workspace.authors.length === 0 ? "Autores não informados" : (
+            <>
+              Agentes vinculados: {workspace.authors.map((id, index) => {
+                const agent = workspace.resolvedAuthors?.[index];
+                const label = agent?.resolution === "resolved" ? agent.preferred_label :
+                  agent?.resolution === "missing" ? "Autoridade não encontrada" :
+                  agent?.resolution === "invalid" ? "Referência inválida" : "Não foi possível resolver o nome";
+                return (
+                  <span key={`${id}:${index}`}>
+                    {index > 0 && ", "}{label}
+                    {agent?.status === "inactive" && <small className="ml-1 text-xs">(inativa)</small>}
+                  </span>
+                );
+              })}
+            </>
+          )}
         </p>
         <dl className="grid grid-cols-2 gap-2 border-t border-default pt-3 text-sm">
           <div>

@@ -40,12 +40,12 @@ function AuthorityControl({ label, required, readOnly, placeholder, lookup, valu
 
       {value && <div className="space-y-1 rounded-lg border border-default p-3">
         {reference ? <>
-          <strong>{reference.preferred_label}</strong> · {authorityClass(reference.class_uri)}
+          <strong>{reference.preferred_label}</strong>{reference.class_uri && <> · {authorityClass(reference.class_uri)}</>}
           {reference.status === "inactive" && <p>Esta autoridade está inativa. Verifique a referência antes da publicação.</p>}</> :
           <>
             <p aria-live="polite">{!isAuthorityId(value) ? "Referência ainda não vinculada a uma autoridade." :
               entry === "missing" ? "Autoridade não encontrada." : typeof entry === "object" && "error" in entry ? entry.error : "Resolvendo autoridade…"}</p>
-            <small>{value}</small></>
+            {!isAuthorityId(value) && <small>{value}</small>}</>
         }
 
         {typeof entry === "object" && "error" in entry && <button type="button" onClick={retry}>Tentar novamente</button>}

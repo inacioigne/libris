@@ -21,14 +21,8 @@ export async function resolveWorkspaceAgents(ids: readonly string[]): Promise<Ma
   const valid = [...unique.entries()].filter(([, id]) => isAuthorityId(id));
   for (let start = 0; start < valid.length; start += 100) {
     const batch = valid.slice(start, start + 100);
-    let response: Awaited<ReturnType<typeof resolveAgents>>;
-    try {
-      response = await resolveAgents(batch.map(([, id]) => id));
-    } catch {
-      for (const [key, id] of batch) result.set(key, { id, preferred_label: null, status: null, resolution: "error" });
-      continue;
-    }
-    if (response.status !== "ok") {
+    const response = await resolveAgents(batch.map(([, id]) => id)).catch(() => null);
+    if (response?.status !== "ok") {
       for (const [key, id] of batch) result.set(key, { id, preferred_label: null, status: null, resolution: "error" });
       continue;
     }
