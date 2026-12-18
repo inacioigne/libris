@@ -94,9 +94,12 @@ perfil indisponível, inválido ou incompatível retorna 503. Vínculos ainda n�
 suportados ou resultado histórico indisponível retornam 409. A edição de um
 workspace publicado retorna 409. O conteúdo completo da revisão é preservado
 em JSONB vinculado à obra; o título principal também é gravado em `works`.
-O mapeamento atual suporta o perfil `bibframe-work-default` versão `1.0.0`;
-outros perfis retornam 409. Referências de autoridade permanecem no conteúdo até existir uma regra de
-resolução; nenhuma instância ou exemplar é criado nesta operação.
+O mapeamento de publicação suporta `bibframe-work-default` nas versões
+`1.0.0` (histórica) e `2.0.0`. A versão efetivamente vinculada à revisão é
+usada sem atualização automática. Na versão `2.0.0`, contribuições são
+persistidas em `work_contributions`, com URIs de papéis LOC preservadas;
+referências inválidas impedem a publicação. Outros perfis ou versões retornam
+409. Nenhuma instância ou exemplar é criado nesta operação.
 
 ## Resumos de usuários e contratos de workspace
 

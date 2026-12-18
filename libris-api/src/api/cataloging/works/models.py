@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
-from sqlalchemy import DateTime, ForeignKey, Index, String, Integer, Uuid, func
+from sqlalchemy import DateTime, ForeignKey, Index, String, Integer, Uuid, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.dialects.postgresql import JSONB
 from api.database import Base
@@ -21,10 +21,13 @@ from api.cataloging.authorities.models import Authority  # noqa: E402,F401
 
 class WorkContribution(Base):
     __tablename__ = "work_contributions"
-    work_id: Mapped[UUID] = mapped_column(ForeignKey("works.id"), primary_key=True)
-    authority_id: Mapped[UUID] = mapped_column(ForeignKey("authorities.id"), primary_key=True)
-    role_uri: Mapped[str] = mapped_column(String, primary_key=True, default="")
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4, server_default=text("gen_random_uuid()"))
+    work_id: Mapped[UUID] = mapped_column(ForeignKey("works.id", ondelete="CASCADE"), nullable=False)
+    authority_id: Mapped[UUID] = mapped_column(ForeignKey("authorities.id", ondelete="RESTRICT"), nullable=False)
+    role_uri: Mapped[str | None] = mapped_column(String)
     position: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    __table_args__ = (Index("ix_work_contributions_work_position", "work_id", "position"),
+                      Index("ix_work_contributions_authority_id", "authority_id"))
 
 
 class Instance(Base):

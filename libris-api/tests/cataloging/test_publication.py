@@ -7,6 +7,7 @@ from api.cataloging.workspaces import publication, service
 from api.cataloging.workspaces.models import Workspace, WorkspacePublicationRecord
 from api.cataloging.workspaces.schemas import WorkspaceValidation, ValidationProfile, ValidationIssue
 from api.cataloging.works.models import Work, WorkBibliographicContent
+from api.cataloging.works.models import WorkContribution
 from api.main import app
 
 
@@ -87,6 +88,34 @@ class PublicationTest(unittest.TestCase):
         self.assertEqual(self.workspace.state, 'open')
         self.session.rollback.assert_called_once()
         self.session.commit.assert_not_called()
+
+    def test_profile_2_publication_preserves_contribution_occurrences(self):
+        agent_a, agent_b = str(uuid4()), str(uuid4())
+        self.result.profiles[0].profile_version = '2.0.0'
+        self.content = {'title': {'main_title': 'Obra'}, 'contributions': [
+            {'agent': agent_a, 'roles': ['urn:aut', 'urn:edt']},
+            {'agent': agent_b, 'roles': []},
+            {'agent': agent_a, 'roles': ['urn:aut']},
+        ]}
+        self.publish()
+        rows = self.session.add_all.call_args.args[0]
+        self.assertEqual([(row.authority_id, row.role_uri, row.position) for row in rows], [
+            (UUID(agent_a), 'urn:aut', 0), (UUID(agent_a), 'urn:edt', 0),
+            (UUID(agent_b), None, 1), (UUID(agent_a), 'urn:aut', 2),
+        ])
+
+    def test_profile_2_without_contributions(self):
+        self.result.profiles[0].profile_version = '2.0.0'
+        self.content = {'title': {'main_title': 'Obra'}}
+        self.publish()
+        self.session.add_all.assert_called_once_with([])
+
+    def test_unsupported_profile_rejected(self):
+        self.result.profiles[0].profile_version = '9.9.9'
+        with self.assertRaises(HTTPException) as error:
+            self.publish()
+        self.assertEqual(error.exception.status_code, 409)
+        self.session.add.assert_not_called()
 
     def test_published_workspace_cannot_be_edited(self):
         self.workspace.state = 'published'
