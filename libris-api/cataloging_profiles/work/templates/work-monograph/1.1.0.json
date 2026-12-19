@@ -45,7 +45,6 @@
       "id": "responsibility",
       "label": "Autoria e contribuições",
       "order": 2,
-
       "fields": [
         {
           "bind": "/contributions",
@@ -53,7 +52,6 @@
           "initialRows": 1,
           "label": "Contribuição",
           "add_label": "Adicionar contribuição",
-
           "fields": [
             {
               "bind": "agent",
@@ -63,7 +61,12 @@
             {
               "bind": "roles",
               "component": "vocabulary-autocomplete",
-              "label": "Função"
+              "label": "Função",
+              "initialRows": 1,
+              "lookup": {
+                "kind": "vocabulary",
+                "id": "loc-relators"
+              }
             }
           ]
         }
