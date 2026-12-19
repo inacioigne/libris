@@ -63,7 +63,7 @@
             {
               "bind": "roles",
               "component": "vocabulary-autocomplete",
-              "label": "Papéis"
+              "label": "Função"
             }
           ]
         }

@@ -3,7 +3,9 @@ import type { ResolvedField } from "@/lib/templates/resolve";
 import { fieldRegistry } from "./registry";
 import { GroupRenderer } from "./GroupRenderer";
 import { RepeatableFieldRenderer } from "./RepeatableFieldRenderer";
-export function FieldRenderer({ field, name, readOnly }: { field: ResolvedField; name: string; readOnly?: boolean }) {
+export function FieldRenderer(
+    { field, name, readOnly }: 
+    { field: ResolvedField; name: string; readOnly?: boolean }) {
 
     if (field.component === "group") return <GroupRenderer field={field} name={name} readOnly={readOnly} />;
     if (field.repeatable) return <RepeatableFieldRenderer field={field} name={name} readOnly={readOnly} />;
@@ -11,7 +13,6 @@ export function FieldRenderer({ field, name, readOnly }: { field: ResolvedField;
     const Component = fieldRegistry[field.component];
     
     if (!Component) return <p>{field.label}: controle não suportado ({field.component}).</p>;
-
 
     return <Component
         name={name}

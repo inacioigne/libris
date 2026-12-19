@@ -16,6 +16,8 @@ export function GroupRenderer(
   const { control } = useFormContext();
   const array = useFieldArray({ control, name });
 
+  // console.log("[DEBUG..]", field.fields);
+
   return (
     <fieldset className="space-y-3 rounded-lg border border-default p-4">
       <legend className="px-2 font-medium">{field.label}</legend>
@@ -24,11 +26,13 @@ export function GroupRenderer(
           <div key={row.id} className="space-y-3 rounded border border-default p-3">
             {
               field.fields?.map(child =>
+                // <>
+                // <pre>{JSON.stringify(child, null, 2)}</pre>
                 <FieldRenderer
                   key={child.path}
                   field={child}
                   name={name + "." + index + "." + parseJsonPointer(child.path.slice(field.path.length)).join(".")}
-                  readOnly={readOnly} />
+                  readOnly={readOnly} />                 
               )
             }
             {
