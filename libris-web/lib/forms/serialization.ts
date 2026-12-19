@@ -20,7 +20,7 @@ function transform(form: ResolvedForm, document: Record<string, unknown>, forEdi
           const wrapped = item !== null && typeof item === "object" && "value" in item;
           if (forEditing) return wrapped ? item : { value: item };
           return wrapped ? item.value : item;
-        }));
+        }).filter(item => forEditing || field.component !== "vocabulary-autocomplete" || (item !== "" && item != null)));
       } else if (forEditing && value === undefined) {
         assign(scope, pointer, field.repeatable ? [] : "");
       }

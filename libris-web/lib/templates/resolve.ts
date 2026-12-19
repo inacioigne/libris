@@ -66,7 +66,7 @@ function resolveField(field: TemplateField, profile: Profile, parentPath: string
     repeatable: field.multiple ?? metadata.max_occurs === null,
     maxOccurs: metadata.max_occurs,
     ...(Object.prototype.hasOwnProperty.call(field, "default") ? { defaultValue: structuredClone(field.default) } : {}),
-    ...(field.component === "group" && Number.isInteger(field.initialRows) && (field.initialRows as number) >= 0
+    ...(Number.isInteger(field.initialRows) && (field.initialRows as number) >= 0
       ? { initialRows: field.initialRows as number } : {}),
     constraints: metadata.constraints ?? field.validation,
     lookup: metadata.lookup ?? undefined,

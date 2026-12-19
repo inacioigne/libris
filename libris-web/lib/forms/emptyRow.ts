@@ -1,11 +1,19 @@
 import { parseJsonPointer } from "@/lib/json-pointer";
 import type { ResolvedField } from "@/lib/templates/resolve";
-import { buildGroupDefaults } from "./groupDefaults";
 
-function initialValue(field: ResolvedField, includeInitialRows: boolean): unknown {
+
+export function buildFieldDefault(field: ResolvedField, includeInitialRows: boolean): unknown {
   if (Object.prototype.hasOwnProperty.call(field, "defaultValue")) return structuredClone(field.defaultValue);
-  if (field.component === "group") return buildGroupDefaults(field, includeInitialRows);
-  if (field.repeatable) return [];
+  if (field.component === "group" || field.repeatable) {
+    const requested = field.initialRows ?? 0;
+    const count = includeInitialRows && Number.isInteger(requested) && requested >= 0
+      ? Math.max(0, Math.min(requested, field.maxOccurs ?? Infinity, field.repeatable ? Infinity : 1)) : 0;
+    return Array.from({ length: count }, () => field.component === "group" ? emptyRow(field, includeInitialRows) : emptyValue(field));
+  }
+  return emptyValue(field);
+}
+
+export function emptyValue(field: ResolvedField): unknown {
   if (field.component === "number") return null;
   if (field.component === "authority-autocomplete" || field.component === "vocabulary-autocomplete") return "";
   if (field.component === "boolean" || field.value_type === "reference" || field.value_type === "resource") return null;
@@ -27,7 +35,7 @@ export function emptyRow(group: ResolvedField, includeInitialRows = true): Recor
       if (!existing || typeof existing !== "object" || Array.isArray(existing)) parent[segment] = {};
       parent = parent[segment] as Record<string, unknown>;
     }
-    parent[segments.at(-1)!] = initialValue(child, includeInitialRows);
+    parent[segments.at(-1)!] = buildFieldDefault(child, includeInitialRows);
   }
   return row;
 }

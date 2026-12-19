@@ -1,15 +1,6 @@
 import { parseJsonPointer } from "@/lib/json-pointer";
 import type { ResolvedForm } from "@/lib/templates/resolve";
-import { buildGroupDefaults } from "./groupDefaults";
-
-function simpleDefault(field: ResolvedForm["sections"][number]["fields"][number], includeInitialRows = true): unknown {
-  if (Object.prototype.hasOwnProperty.call(field, "defaultValue")) return structuredClone(field.defaultValue);
-  if (field.component === "group") return buildGroupDefaults(field, includeInitialRows);
-  if (field.repeatable) return [];
-  if (field.component === "authority-autocomplete" || field.component === "vocabulary-autocomplete") return "";
-  if (field.component === "number" || field.component === "boolean" || field.value_type === "resource" || field.value_type === "reference") return null;
-  return "";
-}
+import { buildFieldDefault } from "./emptyRow";
 
 export function buildDefaultValues(template: ResolvedForm, options: { includeInitialRows?: boolean } = {}): Record<string, unknown> {
   const includeInitialRows = options.includeInitialRows ?? true;
@@ -27,11 +18,7 @@ export function buildDefaultValues(template: ResolvedForm, options: { includeIni
   }
   function visit(fields: ResolvedForm["sections"][number]["fields"]) {
     for (const field of fields) {
-      if (field.fields) {
-        assign(field.path, buildGroupDefaults(field, includeInitialRows));
-        continue;
-      }
-      assign(field.path, simpleDefault(field, includeInitialRows));
+      assign(field.path, buildFieldDefault(field, includeInitialRows));
     }
   }
   for (const section of template.sections) visit(section.fields);
