@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from api.cataloging.schema.entities import EntityType
 
 
@@ -49,6 +49,7 @@ class TemplateField(BaseModel):
     component: str
     required: bool | None = None
     multiple: bool | None = None
+    initialRows: int | None = Field(default=None, ge=0, strict=True)
     validation: TemplateValidation | None = None
     layout: TemplateLayout | None = None
     fields: list[TemplateField] | None = None

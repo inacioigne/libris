@@ -45,6 +45,8 @@ export interface TemplateField {
   component: string;
   required?: boolean;
   multiple?: boolean;
+  initialRows?: number;
+  default?: unknown;
   validation?: { min_length?: number | null; max_length?: number | null; [key: string]: unknown };
   layout?: { columns?: number | null; [key: string]: unknown };
   fields?: TemplateField[];

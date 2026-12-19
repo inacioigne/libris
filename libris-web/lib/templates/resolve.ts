@@ -9,6 +9,9 @@ export type ResolvedField = {
   value_type: ProfileField["value_type"];
   required: boolean;
   repeatable: boolean;
+  maxOccurs?: number | null;
+  defaultValue?: unknown;
+  initialRows?: number;
   constraints?: ProfileField["constraints"];
   lookup?: ProfileField["lookup"];
   type?: string;
@@ -61,6 +64,10 @@ function resolveField(field: TemplateField, profile: Profile, parentPath: string
     value_type: metadata.value_type,
     required: field.required ?? (metadata.min_occurs_on_publish ?? 0) > 0,
     repeatable: field.multiple ?? metadata.max_occurs === null,
+    maxOccurs: metadata.max_occurs,
+    ...(Object.prototype.hasOwnProperty.call(field, "default") ? { defaultValue: structuredClone(field.default) } : {}),
+    ...(field.component === "group" && Number.isInteger(field.initialRows) && (field.initialRows as number) >= 0
+      ? { initialRows: field.initialRows as number } : {}),
     constraints: metadata.constraints ?? field.validation,
     lookup: metadata.lookup ?? undefined,
     type: field.type,

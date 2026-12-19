@@ -4,7 +4,7 @@ from pathlib import Path
 
 from api.cataloging.schema.compatibility import validate_template_profile_compatibility
 from api.cataloging.schema.files import load_definition
-from api.cataloging.schema.schemas import Profile, Template
+from api.cataloging.schema.schemas import Profile, Template, TemplateField
 
 
 ROOT = Path(__file__).resolve().parents[2] / "cataloging_profiles" / "agent"
@@ -17,6 +17,20 @@ def fields(template):
 
 
 class AgentTemplatesTests(unittest.TestCase):
+    def test_work_monograph_initial_rows_is_presentation_metadata(self):
+        from api.cataloging.schema.files import CATALOGING_ROOT
+
+        path = CATALOGING_ROOT / "work" / "templates" / "work-monograph" / "1.1.0.json"
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        template = Template.model_validate(raw)
+        group = next(field for field in fields(raw) if field["component"] == "group")
+        self.assertEqual(group["initialRows"], 1)
+        self.assertEqual(template.version, "1.1.0")
+        self.assertEqual(TemplateField(label="Grupo", component="group", initialRows=0).initialRows, 0)
+        for invalid in (-1, 1.5, True):
+            with self.assertRaises(ValueError):
+                TemplateField(label="Grupo", component="group", initialRows=invalid)
+
     def test_templates_validate_compatibility_and_bind_to_exact_profile(self):
         expected = {"person-default": "agent-person", "person-quick": "agent-person", "organization-default": "agent-organization", "organization-quick": "agent-organization"}
         for identifier, profile_id in expected.items():

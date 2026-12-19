@@ -1,0 +1,88 @@
+{
+  "schema_version": 2,
+  "id": "work-monograph",
+  "version": "1.1.0",
+  "label": "Monografia",
+  "description": "Catalogação de obras monográficas.",
+  "entity_type": "work",
+  "locale": "pt-BR",
+  "status": "published",
+
+  "profile": {
+    "id": "bibframe-work-default",
+    "version": "2.0.0"
+  },
+
+  "sections": [
+    {
+      "id": "identification",
+      "label": "Identificação",
+      "order": 1,
+
+      "fields": [
+        {
+          "bind": "/title/main_title",
+          "component": "text",
+          "label": "Título principal",
+          "placeholder": "Informe o título da obra",
+          "help": "Transcreva o título principal.",
+          "layout": {
+            "columns": 12
+          }
+        },
+        {
+          "bind": "/title/subtitle",
+          "component": "text",
+          "label": "Subtítulo",
+          "layout": {
+            "columns": 12
+          }
+        }
+      ]
+    },
+
+    {
+      "id": "responsibility",
+      "label": "Autoria e contribuições",
+      "order": 2,
+
+      "fields": [
+        {
+          "bind": "/contributions",
+          "component": "group",
+          "initialRows": 1,
+          "label": "Contribuição",
+          "add_label": "Adicionar contribuição",
+
+          "fields": [
+            {
+              "bind": "agent",
+              "component": "authority-autocomplete",
+              "label": "Pessoa ou instituição"
+            },
+            {
+              "bind": "roles",
+              "component": "vocabulary-autocomplete",
+              "label": "Papéis"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "content",
+      "label": "Descrição do conteúdo",
+      "order": 3,
+
+      "fields": [
+        {
+          "bind": "/language",
+          "component": "vocabulary-autocomplete",
+          "label": "Idiomas",
+          "placeholder": "Pesquisar idioma"
+        }
+      ]
+    }
+  ]
+}

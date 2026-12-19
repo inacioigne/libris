@@ -2,21 +2,8 @@
 import { useFieldArray, useFormContext } from "react-hook-form";
 import type { ResolvedField } from "@/lib/templates/resolve";
 import { parseJsonPointer } from "@/lib/json-pointer";
+import { emptyRow } from "@/lib/forms/emptyRow";
 import { FieldRenderer } from "./FieldRenderer";
-
-function emptyRow(group: ResolvedField) {
-  const row: Record<string, unknown> = {};
-  for (const child of group.fields ?? []) {
-    const segments = parseJsonPointer(child.path.slice(group.path.length));
-    let parent = row;
-    for (const segment of segments.slice(0, -1)) {
-      parent[segment] ??= {};
-      parent = parent[segment] as Record<string, unknown>;
-    }
-    parent[segments.at(-1)!] = child.repeatable || child.component === "group" ? [] : child.component === "number" ? null : "";
-  }
-  return row;
-}
 
 export function GroupRenderer(
   { field, name, readOnly }:
