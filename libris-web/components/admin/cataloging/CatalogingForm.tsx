@@ -94,7 +94,16 @@ export function CatalogingForm({ template, form, content, readOnly = false, work
                 className="rounded-lg border border-default px-4 py-2 font-medium">
                 Validar catalogação
               </button>
-              <button type="button" onClick={() => void runWorkspaceAction(publishDraft, "publication")} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white">Publicar obra</button></>}</div>}
+              <button
+                type="button"
+                onClick={() => void runWorkspaceAction(publishDraft, "publication")}
+                className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white">
+                Publicar obra
+              </button>
+            </>
+          }
+        </div>
+      }
       {feedback && <div role="status" className="space-y-2 rounded-lg border border-default p-3"><p>{feedback.message}</p>{feedback.issues?.map((issue, index) => <p key={`${issue.field}:${index}`} className="text-sm"><strong>{issue.field || "Catalogação"}:</strong> {issue.message}</p>)}</div>}
     </form>
   </AuthorityProvider></FormProvider>;
