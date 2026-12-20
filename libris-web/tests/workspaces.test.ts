@@ -19,7 +19,7 @@ client.exports = { authenticatedApiFetch: async (...args: unknown[]) => {
   return batchResponses.shift() ?? response;
 } };
 load("../lib/authorities/service");
-const { createWorkspace, listWorkspaces, updateWorkspace, validateWorkspace, publishWorkspace } = load("../lib/workspaces/service") as typeof import("../lib/workspaces/service");
+const { createWorkspace, listWorkspaces, getWorkspaceSummary, updateWorkspace, validateWorkspace, publishWorkspace } = load("../lib/workspaces/service") as typeof import("../lib/workspaces/service");
 const { resolveWorkspaceAgents } = load("../lib/workspaces/service") as typeof import("../lib/workspaces/service");
 client.exports = original;
 
@@ -64,6 +64,48 @@ test("preserva o contrato público da listagem", async () => {
   calls.length = 0;
   assert.deepEqual(await listWorkspaces(query), { status: "ok", data });
   assert.deepEqual(calls, [[path, { query }]]);
+});
+
+test("resume todas as páginas sem contar publicadas novamente como validadas", async () => {
+  const items = Array.from({ length: 100 }, () => ({ state: "open", valid: false }));
+  batchResponses = [
+    { ...created, statusCode: 200, data: { items, total: 102, limit: 100, offset: 0 } },
+    { ...created, statusCode: 200, data: {
+      items: [{ state: "open", valid: true }, { state: "published", valid: true }],
+      total: 102, limit: 100, offset: 100,
+    } },
+  ];
+  calls.length = 0;
+  assert.deepEqual(await getWorkspaceSummary(), {
+    status: "ok", data: { total: 102, open: 100, validated: 1, published: 1 },
+  });
+  assert.deepEqual(calls, [
+    [path, { query: { limit: 100, offset: 0 } }],
+    [path, { query: { limit: 100, offset: 100 } }],
+  ]);
+});
+
+test("retorna resumo vazio para usuário sem catalogações", async () => {
+  response = { ...created, statusCode: 200, data: { items: [], total: 0, limit: 100, offset: 0 } };
+  assert.deepEqual(await getWorkspaceSummary(), {
+    status: "ok", data: { total: 0, open: 0, validated: 0, published: 0 },
+  });
+});
+
+test("não apresenta resumo parcial se uma página falhar ou a sessão expirar", async () => {
+  for (const failure of [
+    { status: "unauthenticated", statusCode: 401 },
+    { status: "error", statusCode: null, reason: "network" },
+  ] as const) {
+    batchResponses = [
+      { ...created, statusCode: 200, data: {
+        items: Array.from({ length: 100 }, () => ({ state: "open", valid: false })),
+        total: 101, limit: 100, offset: 0,
+      } },
+      failure,
+    ];
+    assert.deepEqual(await getWorkspaceSummary(), { status: failure.status });
+  }
 });
 
 test("resolve referências de apresentação em lotes, deduplica por UUID e preserva ausências", async () => {

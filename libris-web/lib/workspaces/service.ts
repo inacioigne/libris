@@ -76,6 +76,41 @@ export async function listWorkspaces({
   return { status: "error" };
 }
 
+export type WorkspaceSummary = {
+  total: number;
+  open: number;
+  validated: number;
+  published: number;
+};
+
+export async function getWorkspaceSummary(): Promise<
+  | { status: "ok"; data: WorkspaceSummary }
+  | { status: "unauthenticated" }
+  | { status: "error" }
+> {
+  const summary: WorkspaceSummary = { total: 0, open: 0, validated: 0, published: 0 };
+  let offset = 0;
+
+  while (true) {
+    const result = await listWorkspaces({ limit: 100, offset });
+    if (result.status !== "ok") return result;
+
+    const { items, total, limit } = result.data;
+    summary.total = total;
+    for (const workspace of items) {
+      if (workspace.state === "published") summary.published += 1;
+      else if (workspace.state === "open") {
+        if (workspace.valid) summary.validated += 1;
+        else summary.open += 1;
+      }
+    }
+
+    if (offset + items.length >= total) return { status: "ok", data: summary };
+    if (items.length === 0 || limit <= 0) return { status: "error" };
+    offset += limit;
+  }
+}
+
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function createWorkspace(payload: WorkspaceCreate): 
