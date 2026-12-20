@@ -1,3 +1,4 @@
+import { DeleteWorkspaceButton } from "@/components/admin/workspaces/DeleteWorkspaceButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -66,6 +67,8 @@ async function WorkspaceDetails({ params }: PageProps) {
           <Link className="rounded-lg border border-default px-4 py-2" href={`/admin/workspaces/${encodeURIComponent(workspaceId)}/edit`}>
             Editar
           </Link>
+
+          <DeleteWorkspaceButton workspaceId={workspaceId} redirectToList />
 
           <PublishWorkspaceButton
           workspaceId={workspaceId}

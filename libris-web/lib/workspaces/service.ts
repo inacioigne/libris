@@ -125,3 +125,8 @@ export async function getWorkspace(id: string) {
   if (!uuid.test(id)) return { status: "not_found" } as const;
   return authenticatedApiFetch<WorkspaceDetail>(`/bibliographic/workspaces/${id}`);
 }
+
+export async function deleteWorkspace(id: string) {
+  if (!uuid.test(id)) return { status: "not_found" } as const;
+  return authenticatedApiFetch<void>(`/bibliographic/workspaces/${id}`, { method: "DELETE" });
+}

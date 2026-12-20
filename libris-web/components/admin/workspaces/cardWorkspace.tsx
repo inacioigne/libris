@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CgDetailsMore } from "react-icons/cg";
-import { MdDeleteOutline } from "react-icons/md";
+import { DeleteWorkspaceButton } from "./DeleteWorkspaceButton";
 import { RiFileEditLine } from "react-icons/ri";
 import type { PresentedAgent } from "@/lib/workspaces/service";
 
@@ -92,14 +92,7 @@ export function CardWorkspace({ workspace }: { workspace: WorkspaceCardData }) {
           <RiFileEditLine className="text-lg" aria-hidden="true" />
           Editar
         </Link>
-        <button
-          type="button"
-          aria-label={`Excluir ${workspace.title ?? "workspace sem título"}`}
-          className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100 focus:outline-none focus:ring-4 focus:ring-red-100 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-950/50 dark:focus:ring-red-900/40"
-        >
-          <MdDeleteOutline className="text-lg" aria-hidden="true" />
-          Excluir
-        </button>
+        {!isPublished && <DeleteWorkspaceButton workspaceId={workspace.id} title={workspace.title} />}
       </div>
     </article>
   );
