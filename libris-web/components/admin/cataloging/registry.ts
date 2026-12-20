@@ -12,6 +12,7 @@ export type FieldViewProps = {
   label: string;
   required?: boolean;
   readOnly?: boolean;
+  repeatable?: boolean;
   placeholder?: string;
   lookup?: { id: string; kind: string };
   options?: string[];
