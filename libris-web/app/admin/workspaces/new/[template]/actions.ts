@@ -79,10 +79,8 @@ export async function validateSavedWorkspace(workspaceId: string) {
   return validateWorkspace(workspaceId);
 }
 
-export async function publishDraft(workspaceId: string, revision: number, contentJson: string) {
-  const content = parseContent(contentJson);
-  const saved = await updateWorkspace(workspaceId, revision, content);
-  if (saved.status !== "ok") return saved;
+export async function publishDraft(workspaceId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(workspaceId)) return { status: "not_found" } as const;
   return publishWorkspace(workspaceId);
 }
 

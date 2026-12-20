@@ -7,7 +7,7 @@ import { getProfileVersion } from "@/lib/profiles/service";
 import { resolveTemplate } from "@/lib/templates/resolve";
 import { getWorkspace } from "@/lib/workspaces/service";
 import { ValidateWorkspaceButton } from "@/components/admin/workspaces/ValidateWorkspaceButton";
-import { publishDraft } from "../new/[template]/actions";
+import { PublishWorkspaceButton } from "@/components/admin/workspaces/PublishWorkspaceButton";
 
 type PageProps = { params: Promise<{ workspaceId: string }> };
 const stateLabels: Record<string, string> = { open: "Em edição", published: "Publicado" };
@@ -52,7 +52,7 @@ async function WorkspaceDetails({ params }: PageProps) {
                     Validação concluída
                   </span>
               }
-              
+
             </div>
           }
 
@@ -62,9 +62,15 @@ async function WorkspaceDetails({ params }: PageProps) {
             workspace.valid === false &&
             <ValidateWorkspaceButton workspaceId={workspaceId} />
           }
+
           <Link className="rounded-lg border border-default px-4 py-2" href={`/admin/workspaces/${encodeURIComponent(workspaceId)}/edit`}>
             Editar
           </Link>
+
+          <PublishWorkspaceButton
+          workspaceId={workspaceId}
+          valid={workspace.valid} />
+
         </div>}
       </header>
       <CatalogingForm key={`${workspaceId}:${workspace.revision}`} template={template.data} form={form} content={workspace.content} readOnly />

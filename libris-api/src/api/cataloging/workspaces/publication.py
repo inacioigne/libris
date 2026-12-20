@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from api.cataloging.workspaces import validation
-from api.cataloging.workspaces.models import WorkspacePublicationRecord
+from api.cataloging.workspaces.models import WorkspacePublicationRecord, WorkspaceRevision
 from api.cataloging.workspaces.publication_queries import records_for_workspace
 from api.cataloging.workspaces.permissions import get_owned_workspace
 from api.cataloging.workspaces.schemas import PublicationRecord, WorkspacePublication
@@ -81,6 +81,10 @@ def publish(session: Session, workspace_id: UUID, user_id: UUID) -> tuple[Worksp
             response_records = records_for_workspace(session, workspace_id)
             return WorkspacePublication(workspace_id=workspace_id, revision=records[0].revision_no,
                 records=response_records), False
+
+        revision = session.get(WorkspaceRevision, (workspace_id, workspace.current_revision))
+        if revision is None or revision.valid is not True:
+            raise HTTPException(422, detail='Valide a revisão corrente antes de publicar')
 
         result, content = validation.validate_snapshot(session, workspace_id, user_id)
         if not result.valid:

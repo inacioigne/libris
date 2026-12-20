@@ -1,23 +1,24 @@
 "use client";
+import { PublishWorkspaceButton } from "@/components/admin/workspaces/PublishWorkspaceButton";
 import { useForm, FormProvider } from "react-hook-form";
 import type { ResolvedForm } from "@/lib/templates/resolve";
 import { AuthorityProvider } from "./authorities/AuthorityProvider";
 import { SectionRenderer } from "./SectionRenderer";
 import { saveDraft, updateDraft } from "@/app/admin/workspaces/new/[template]/actions";
-import { publishDraft, validateDraft } from "@/app/admin/workspaces/new/[template]/actions";
+import { validateDraft } from "@/app/admin/workspaces/new/[template]/actions";
 import { parseJsonPointer } from "@/lib/json-pointer";
 import { defaults, serialized } from "@/lib/forms/serialization";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export function CatalogingForm({ template, form, content, readOnly = false, workspaceId, revision }: {
+export function CatalogingForm({ template, form, content, readOnly = false, workspaceId, revision, valid = false }: {
 
-  template: { id: string; version: string }; form: ResolvedForm; content?: Record<string, unknown>; readOnly?: boolean; workspaceId?: string; revision?: number;
+  template: { id: string; version: string }; form: ResolvedForm; content?: Record<string, unknown>; readOnly?: boolean; workspaceId?: string; revision?: number; valid?: boolean;
 }) {
   const methods = useForm({ defaultValues: defaults(form, content) });
   const router = useRouter();
   const [feedback, setFeedback] = useState<{ kind: "validation" | "publication" | "error"; message: string; issues?: { field: string; message: string }[] } | null>(null);
-  async function runWorkspaceAction(action: typeof validateDraft | typeof publishDraft, kind: "validation" | "publication") {
+  async function runWorkspaceAction(action: typeof validateDraft, kind: "validation" | "publication") {
     if (!workspaceId || revision === undefined) return;
     setFeedback(null);
     const payload = JSON.stringify(serialized(form, methods.getValues() as Record<string, unknown>));
@@ -94,12 +95,8 @@ export function CatalogingForm({ template, form, content, readOnly = false, work
                 className="rounded-lg border border-default px-4 py-2 font-medium">
                 Validar catalogação
               </button>
-              <button
-                type="button"
-                onClick={() => void runWorkspaceAction(publishDraft, "publication")}
-                className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white">
-                Publicar obra
-              </button>
+              <PublishWorkspaceButton workspaceId={workspaceId} valid={valid}
+                disabled={methods.formState.isDirty || methods.formState.isSubmitting} />
             </>
           }
         </div>

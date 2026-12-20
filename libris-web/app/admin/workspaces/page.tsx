@@ -48,7 +48,12 @@ async function WorkspaceTable({ data }: { data: WorkspaceList }) {
         <p>{total === 0 ? "Nenhuma catalogação encontrada." : "Nenhuma catalogação nesta página."}</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {items.map((item) => <CardWorkspace key={item.id} workspace={{ ...item, resolvedAuthors: item.authors.map(id => resolutions.get(id.toLowerCase())) }} />)}
+          {
+          items.map((item) => 
+          <CardWorkspace 
+          key={item.id} 
+          workspace={{ ...item, resolvedAuthors: item.authors.map(id => resolutions.get(id.toLowerCase())) }} />)
+          }
         </div>
       )}
 
