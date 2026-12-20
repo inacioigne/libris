@@ -1,0 +1,858 @@
+{
+  "schema_version": 2,
+  "id": "work-monograph",
+  "version": "2.0.0",
+  "label": "Monografia — catalogação completa",
+  "description": "Formulário de catalogação de uma obra monográfica textual, vinculado ao perfil generalista BIBFRAME. Não inclui metadados de publicação ou do exemplar.",
+  "entity_type": "work",
+  "locale": "pt-BR",
+  "status": "draft",
+  "profile": {
+    "id": "bibframe-work-default",
+    "version": "3.0.0"
+  },
+  "sections": [
+    {
+      "id": "identification",
+      "label": "Identificação da obra",
+      "fields": [
+        {
+          "bind": "/work_types",
+          "component": "vocabulary-autocomplete",
+          "label": "Tipos bibliográficos",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "default": [
+            "http://id.loc.gov/ontologies/bibframe/Text",
+            "http://id.loc.gov/ontologies/bibframe/Monograph"
+          ],
+          "help": "Monografia textual por padrão. Preserve bf:Monograph neste template."
+        },
+        {
+          "bind": "/title/main_title",
+          "component": "text",
+          "label": "Título principal",
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "Informe o título preferencial da obra",
+          "help": "Título que identifica a obra; a transcrição da edição pertence à instância."
+        },
+        {
+          "bind": "/title/subtitle",
+          "component": "text",
+          "label": "Subtítulo",
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "Informe o subtítulo"
+        },
+        {
+          "bind": "/title/part_number",
+          "component": "text",
+          "label": "Número da parte",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "Ex.: 1, II, v. 2"
+        },
+        {
+          "bind": "/title/part_name",
+          "component": "text",
+          "label": "Nome da parte",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "Ex.: Fundamentos"
+        },
+        {
+          "bind": "/variant_titles",
+          "component": "group",
+          "label": "Título variante",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "add_label": "Adicionar título variante",
+          "fields": [
+            {
+              "bind": "title_type",
+              "component": "vocabulary-autocomplete",
+              "label": "Tipo de título",
+              "layout": {
+                "columns": 12
+              }
+            },
+            {
+              "bind": "main_title",
+              "component": "text",
+              "label": "Título variante",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Informe a forma variante"
+            },
+            {
+              "bind": "subtitle",
+              "component": "text",
+              "label": "Subtítulo",
+              "layout": {
+                "columns": 12
+              }
+            },
+            {
+              "bind": "part_number",
+              "component": "text",
+              "label": "Número da parte",
+              "initialRows": 0,
+              "layout": {
+                "columns": 12
+              }
+            },
+            {
+              "bind": "part_name",
+              "component": "text",
+              "label": "Nome da parte",
+              "initialRows": 0,
+              "layout": {
+                "columns": 12
+              }
+            },
+            {
+              "bind": "variant_type",
+              "component": "text",
+              "label": "Designação da variante",
+              "layout": {
+                "columns": 12
+              }
+            },
+            {
+              "bind": "date",
+              "component": "text",
+              "label": "Data da variante",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "AAAA, AAAA-MM ou data completa"
+            }
+          ]
+        },
+        {
+          "bind": "/identifiers",
+          "component": "group",
+          "label": "Identificador da obra",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "add_label": "Adicionar identificador",
+          "fields": [
+            {
+              "bind": "identifier_type",
+              "component": "vocabulary-autocomplete",
+              "label": "Tipo de identificador",
+              "layout": {
+                "columns": 12
+              }
+            },
+            {
+              "bind": "value",
+              "component": "text",
+              "label": "Valor do identificador",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Identificador da obra (não ISBN da edição)"
+            },
+            {
+              "bind": "qualifier",
+              "component": "text",
+              "label": "Qualificador",
+              "initialRows": 0,
+              "layout": {
+                "columns": 12
+              }
+            },
+            {
+              "bind": "source",
+              "component": "text",
+              "label": "Fonte",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Informe a URI da fonte.",
+              "help": "Controle provisório de referência; exige resolvedor de recursos antes de produção."
+            },
+            {
+              "bind": "status",
+              "component": "text",
+              "label": "Situação",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Informe a URI da situação.",
+              "help": "Controle provisório de referência; exige resolvedor de recursos antes de produção."
+            }
+          ]
+        }
+      ],
+      "order": 1
+    },
+    {
+      "id": "responsibility",
+      "label": "Autoria e responsabilidade intelectual",
+      "fields": [
+        {
+          "bind": "/contributions",
+          "component": "group",
+          "label": "Contribuição",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "add_label": "Adicionar contribuição",
+          "fields": [
+            {
+              "bind": "agent",
+              "component": "authority-autocomplete",
+              "label": "Pessoa ou instituição",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Pesquisar autoridade"
+            },
+            {
+              "bind": "roles",
+              "component": "vocabulary-autocomplete",
+              "label": "Papéis desempenhados",
+              "initialRows": 0,
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Pesquisar função"
+            },
+            {
+              "bind": "contribution_type",
+              "component": "vocabulary-autocomplete",
+              "label": "Tipo da contribuição",
+              "layout": {
+                "columns": 12
+              }
+            }
+          ],
+          "help": "Inclua autores, tradutores, ilustradores e demais colaboradores. Obras anônimas podem não ter contribuição."
+        }
+      ],
+      "order": 2
+    },
+    {
+      "id": "content",
+      "label": "Conteúdo e idioma",
+      "fields": [
+        {
+          "bind": "/content_types",
+          "component": "vocabulary-autocomplete",
+          "label": "Tipos de conteúdo",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "default": [
+            "http://id.loc.gov/vocabulary/contentTypes/txt"
+          ],
+          "help": "Texto por padrão; ajuste conforme o conteúdo."
+        },
+        {
+          "bind": "/language",
+          "component": "vocabulary-autocomplete",
+          "label": "Idiomas da obra",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "Pesquisar idioma"
+        },
+        {
+          "bind": "/genre_forms",
+          "component": "vocabulary-autocomplete",
+          "label": "Gêneros e formas",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "Pesquisar gênero ou forma"
+        },
+        {
+          "bind": "/summaries",
+          "component": "group",
+          "label": "Resumos",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "add_label": "Adicionar resumos",
+          "fields": [
+            {
+              "bind": "label",
+              "component": "textarea",
+              "label": "Resumo",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Descreva o conteúdo intelectual"
+            }
+          ]
+        },
+        {
+          "bind": "/table_of_contents",
+          "component": "group",
+          "label": "Sumários",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "add_label": "Adicionar sumários",
+          "fields": [
+            {
+              "bind": "label",
+              "component": "textarea",
+              "label": "Sumário",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Registre o conteúdo ou a estrutura da obra"
+            }
+          ]
+        },
+        {
+          "bind": "/nature_of_content",
+          "component": "textarea",
+          "label": "Natureza do conteúdo",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "Ex.: resultados de pesquisa, ensaio, coletânea"
+        },
+        {
+          "bind": "/intended_audience",
+          "component": "group",
+          "label": "Público-alvo",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "add_label": "Adicionar público-alvo",
+          "fields": [
+            {
+              "bind": "label",
+              "component": "textarea",
+              "label": "Público-alvo",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Ex.: pesquisadores, estudantes"
+            },
+            {
+              "bind": "source",
+              "component": "text",
+              "label": "Fonte",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Informe a URI da fonte.",
+              "help": "Controle provisório de referência; exige resolvedor de recursos antes de produção."
+            }
+          ]
+        },
+        {
+          "bind": "/supplementary_content",
+          "component": "group",
+          "label": "Conteúdo suplementar",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "add_label": "Adicionar conteúdo suplementar",
+          "fields": [
+            {
+              "bind": "label",
+              "component": "textarea",
+              "label": "Conteúdo suplementar",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Ex.: bibliografia, anexos, índice"
+            },
+            {
+              "bind": "source",
+              "component": "text",
+              "label": "Fonte",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Informe a URI da fonte.",
+              "help": "Controle provisório de referência; exige resolvedor de recursos antes de produção."
+            }
+          ]
+        },
+        {
+          "bind": "/illustrative_content",
+          "component": "group",
+          "label": "Ilustrações",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "add_label": "Adicionar ilustrações",
+          "fields": [
+            {
+              "bind": "label",
+              "component": "textarea",
+              "label": "Conteúdo ilustrativo",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Ex.: mapas, fotografias, gráficos"
+            },
+            {
+              "bind": "source",
+              "component": "text",
+              "label": "Fonte",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Informe a URI da fonte.",
+              "help": "Controle provisório de referência; exige resolvedor de recursos antes de produção."
+            }
+          ]
+        },
+        {
+          "bind": "/content_accessibility",
+          "component": "group",
+          "label": "Acessibilidade do conteúdo",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "add_label": "Adicionar acessibilidade do conteúdo",
+          "fields": [
+            {
+              "bind": "label",
+              "component": "textarea",
+              "label": "Acessibilidade",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Ex.: descrição de imagens, linguagem simplificada"
+            },
+            {
+              "bind": "source",
+              "component": "text",
+              "label": "Fonte",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Informe a URI da fonte.",
+              "help": "Controle provisório de referência; exige resolvedor de recursos antes de produção."
+            }
+          ]
+        },
+        {
+          "bind": "/notation",
+          "component": "group",
+          "label": "Notação",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "add_label": "Adicionar notação",
+          "fields": [
+            {
+              "bind": "label",
+              "component": "textarea",
+              "label": "Notação",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Ex.: alfabeto latino, braille"
+            },
+            {
+              "bind": "source",
+              "component": "text",
+              "label": "Fonte",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Informe a URI da fonte.",
+              "help": "Controle provisório de referência; exige resolvedor de recursos antes de produção."
+            }
+          ]
+        }
+      ],
+      "order": 3
+    },
+    {
+      "id": "indexing",
+      "label": "Assuntos e classificação",
+      "fields": [
+        {
+          "bind": "/subjects",
+          "component": "text",
+          "label": "Assuntos",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "URI do assunto ou referência canônica",
+          "help": "Referência provisória. Autocomplete temático depende do novo resolvedor."
+        },
+        {
+          "bind": "/classifications",
+          "component": "group",
+          "label": "Classificação",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "add_label": "Adicionar classificação",
+          "fields": [
+            {
+              "bind": "classification_type",
+              "component": "vocabulary-autocomplete",
+              "label": "Sistema de classificação",
+              "layout": {
+                "columns": 12
+              }
+            },
+            {
+              "bind": "classification_portion",
+              "component": "text",
+              "label": "Número de classificação",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Ex.: 574.5"
+            },
+            {
+              "bind": "item_portion",
+              "component": "text",
+              "label": "Número complementar",
+              "layout": {
+                "columns": 12
+              }
+            },
+            {
+              "bind": "edition",
+              "component": "text",
+              "label": "Edição da classificação",
+              "layout": {
+                "columns": 12
+              }
+            },
+            {
+              "bind": "source",
+              "component": "text",
+              "label": "Fonte",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Informe a URI da fonte.",
+              "help": "Controle provisório de referência; exige resolvedor de recursos antes de produção."
+            }
+          ]
+        },
+        {
+          "bind": "/geographic_coverage",
+          "component": "text",
+          "label": "Cobertura geográfica",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "Informe a URI do lugar.",
+          "help": "Controle provisório de referência; exige resolvedor de recursos antes de produção."
+        },
+        {
+          "bind": "/temporal_coverage",
+          "component": "text",
+          "label": "Cobertura temporal",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "Ex.: 1980-2020, século XX"
+        }
+      ],
+      "order": 4
+    },
+    {
+      "id": "origin",
+      "label": "Origem e histórico",
+      "fields": [
+        {
+          "bind": "/origin_date",
+          "component": "text",
+          "label": "Data de origem",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "AAAA, AAAA-MM, data completa ou intervalo"
+        },
+        {
+          "bind": "/origin_place",
+          "component": "text",
+          "label": "Lugar de origem",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "Informe a URI do lugar.",
+          "help": "Controle provisório de referência; exige resolvedor de recursos antes de produção."
+        },
+        {
+          "bind": "/version",
+          "component": "text",
+          "label": "Versão da obra",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "Versão intelectual da obra, não edição publicada"
+        },
+        {
+          "bind": "/history_of_work",
+          "component": "textarea",
+          "label": "História da obra",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "Histórico intelectual e contexto de criação"
+        },
+        {
+          "bind": "/awards",
+          "component": "textarea",
+          "label": "Prêmios e reconhecimentos",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "Prêmios e reconhecimentos atribuídos à obra"
+        },
+        {
+          "bind": "/credits",
+          "component": "textarea",
+          "label": "Créditos",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "Créditos intelectuais complementares"
+        }
+      ],
+      "order": 5
+    },
+    {
+      "id": "academic",
+      "label": "Trabalhos acadêmicos (quando aplicável)",
+      "fields": [
+        {
+          "bind": "/dissertation",
+          "component": "group",
+          "label": "Informações acadêmicas",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "add_label": "Adicionar informação acadêmica",
+          "fields": [
+            {
+              "bind": "degree",
+              "component": "text",
+              "label": "Grau acadêmico",
+              "layout": {
+                "columns": 12
+              }
+            },
+            {
+              "bind": "granting_institution",
+              "component": "authority-autocomplete",
+              "label": "Instituição que concedeu o grau",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Pesquisar instituição"
+            },
+            {
+              "bind": "date",
+              "component": "text",
+              "label": "Data de titulação",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "AAAA ou data completa"
+            }
+          ]
+        }
+      ],
+      "order": 6
+    },
+    {
+      "id": "relationships",
+      "label": "Relações bibliográficas",
+      "fields": [
+        {
+          "bind": "/relations",
+          "component": "group",
+          "label": "Relação bibliográfica",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "add_label": "Adicionar relação",
+          "fields": [
+            {
+              "bind": "relationship",
+              "component": "vocabulary-autocomplete",
+              "label": "Tipo de relação",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Pesquisar relação bibliográfica"
+            },
+            {
+              "bind": "associated_resource",
+              "component": "text",
+              "label": "Recurso bibliográfico relacionado",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Informe a URI ou referência canônica da obra",
+              "help": "Controle provisório de referência; exige resolvedor de recursos antes de produção."
+            }
+          ]
+        }
+      ],
+      "order": 7
+    },
+    {
+      "id": "notes",
+      "label": "Notas e referências complementares",
+      "fields": [
+        {
+          "bind": "/notes",
+          "component": "group",
+          "label": "Nota",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "add_label": "Adicionar nota",
+          "fields": [
+            {
+              "bind": "note_type",
+              "component": "text",
+              "label": "Tipo de nota",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Ex.: geral, bibliográfica, histórica"
+            },
+            {
+              "bind": "label",
+              "component": "textarea",
+              "label": "Nota",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Registre a nota"
+            }
+          ]
+        },
+        {
+          "bind": "/preferred_citation",
+          "component": "textarea",
+          "label": "Citação recomendada",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "placeholder": "Forma de citação recomendada"
+        },
+        {
+          "bind": "/review",
+          "component": "group",
+          "label": "Resenhas",
+          "initialRows": 0,
+          "layout": {
+            "columns": 12
+          },
+          "add_label": "Adicionar resenhas",
+          "fields": [
+            {
+              "bind": "label",
+              "component": "textarea",
+              "label": "Resenha",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Registre uma resenha ou descrição de fonte de avaliação"
+            },
+            {
+              "bind": "source",
+              "component": "text",
+              "label": "Fonte",
+              "layout": {
+                "columns": 12
+              },
+              "placeholder": "Informe a URI da fonte.",
+              "help": "Controle provisório de referência; exige resolvedor de recursos antes de produção."
+            }
+          ]
+        }
+      ],
+      "order": 8
+    }
+  ],
+  "x-libris": {
+    "based_on": {
+      "id": "work-monograph",
+      "version": "1.1.0",
+      "repository_commit": "b09bc30b65094e1a6dfaf11dc2593a52a7769342"
+    },
+    "activation_status": "draft_not_for_activation",
+    "notes": [
+      "Somente componentes atualmente registrados no frontend; grupos correspondem a recursos repetíveis e title é editado por binds absolutos para preservar o objeto singular.",
+      "As cardinalidades, validação semântica, constraints e lookups são herdados do profile. Grupos opcionais iniciam com zero linhas; valores iniciais de work_types e content_types são editáveis.",
+      "bf:Text, bf:Monograph e tipo de conteúdo texto são padrões de monografia textual, não restrições já aplicadas pelo renderer. Na edição, o conteúdo salvo prevalece.",
+      "O componente vocabulary-autocomplete exige vocabulários importados. A versão 1.0.0 atualmente é fixada no serviço TypeScript; passar lookup.version antes de permitir outras versões.",
+      "Campos kind=resource usam temporariamente text para entrada de referências. Não dão suporte a pesquisa/resolução, nem dispensam validação no backend. Substituir por controle específico quando disponível.",
+      "O AuthorityField atual não filtra por class_uris. Validar instituição como organização no backend e adicionar filtro na interface.",
+      "O renderer atual não usa help, layout ou add_label, que foram mantidos como metadados declarativos para evolução futura. Não há seções condicionais/colapsáveis implementadas.",
+      "Não ativar antes de concluir a versão 3.0.0 do perfil, seus vocabulários e o adaptador de publicação.",
+      "O frontend atual preenche subcampos opcionais ausentes com strings vazias na reabertura; serialização não remove todas as strings vazias de coleções literais. Normalizar ausência/valores vazios sem perder dados na futura revisão do serializador."
+    ],
+    "required_activation": [
+      "bf-work-types",
+      "loc-content-types",
+      "loc-genre-forms",
+      "bf-title-types",
+      "bf-identifier-types",
+      "bf-contribution-types",
+      "bf-classification-types",
+      "bf-relationships",
+      "loc-languages",
+      "loc-relators"
+    ],
+    "excluded": [
+      "Metadados de instância/item e metadados administrativos gerados pelo sistema",
+      "Campos cartográficos, musicais, audiovisuais e jurídicos especializados"
+    ]
+  }
+}

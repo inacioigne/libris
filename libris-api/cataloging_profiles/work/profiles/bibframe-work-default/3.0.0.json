@@ -1,0 +1,1823 @@
+{
+  "schema_version": 2,
+  "id": "bibframe-work-default",
+  "version": "3.0.0",
+  "label": "Obra BIBFRAME — perfil generalista",
+  "entity_type": "work",
+  "class_uri": "http://id.loc.gov/ontologies/bibframe/Work",
+  "status": "draft",
+  "namespaces": {
+    "bf": "http://id.loc.gov/ontologies/bibframe/",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "dcterms": "http://purl.org/dc/terms/",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "madsrdf": "http://www.loc.gov/mads/rdf/v1#"
+  },
+  "fields": {
+    "work_types": {
+      "label": "Tipos da obra",
+      "property_uri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+      "class_uri": "http://www.w3.org/2000/01/rdf-schema#Class",
+      "value_type": "reference",
+      "min_occurs_on_publish": 1,
+      "max_occurs": null,
+      "lookup": {
+        "kind": "vocabulary",
+        "id": "bf-work-types",
+        "version": "1.0.0"
+      }
+    },
+    "title": {
+      "label": "Título",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/title",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/WorkTitle",
+      "value_type": "resource",
+      "min_occurs_on_publish": 1,
+      "max_occurs": 1,
+      "fields": {
+        "main_title": {
+          "label": "Título principal",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/mainTitle",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "max_length": 500,
+            "non_blank": true
+          }
+        },
+        "subtitle": {
+          "label": "Subtítulo",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/subtitle",
+          "value_type": "literal",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "part_number": {
+          "label": "Número da parte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/partNumber",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": null
+        },
+        "part_name": {
+          "label": "Nome da parte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/partName",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": null
+        }
+      }
+    },
+    "variant_titles": {
+      "label": "Títulos variantes",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/title",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/VariantTitle",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "title_type": {
+          "label": "Tipo de título",
+          "property_uri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "class_uri": "http://www.w3.org/2000/01/rdf-schema#Class",
+          "value_type": "reference",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "vocabulary",
+            "id": "bf-title-types",
+            "version": "1.0.0"
+          }
+        },
+        "main_title": {
+          "label": "Título variante",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/mainTitle",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "subtitle": {
+          "label": "Subtítulo",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/subtitle",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "part_number": {
+          "label": "Número da parte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/partNumber",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": null
+        },
+        "part_name": {
+          "label": "Nome da parte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/partName",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": null
+        },
+        "variant_type": {
+          "label": "Designação da variante",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/variantType",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "date": {
+          "label": "Data da variante",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/date",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        }
+      }
+    },
+    "identifiers": {
+      "label": "Identificadores da obra",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/identifiedBy",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Identifier",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "identifier_type": {
+          "label": "Tipo de identificador",
+          "property_uri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "class_uri": "http://www.w3.org/2000/01/rdf-schema#Class",
+          "value_type": "reference",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "vocabulary",
+            "id": "bf-identifier-types",
+            "version": "1.0.0"
+          }
+        },
+        "value": {
+          "label": "Valor do identificador",
+          "property_uri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#value",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "qualifier": {
+          "label": "Qualificador",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/qualifier",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": null
+        },
+        "source": {
+          "label": "Fonte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "source"
+          }
+        },
+        "status": {
+          "label": "Situação",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/status",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Status",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "status"
+          }
+        }
+      }
+    },
+    "origin_date": {
+      "label": "Data de origem",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/originDate",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null
+    },
+    "origin_place": {
+      "label": "Lugar de origem",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/originPlace",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Place",
+      "value_type": "reference",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "lookup": {
+        "kind": "resource",
+        "id": "place"
+      }
+    },
+    "version": {
+      "label": "Versão da obra",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/version",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null
+    },
+    "history_of_work": {
+      "label": "História da obra",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/historyOfWork",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null
+    },
+    "contributions": {
+      "label": "Contribuições",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/contribution",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Contribution",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "agent": {
+          "label": "Agente",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/agent",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Agent",
+          "value_type": "reference",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "authority",
+            "id": "agent"
+          }
+        },
+        "roles": {
+          "label": "Papéis",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/role",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Role",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": null,
+          "lookup": {
+            "kind": "vocabulary",
+            "id": "loc-relators"
+          }
+        },
+        "contribution_type": {
+          "label": "Tipo de contribuição",
+          "property_uri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "class_uri": "http://www.w3.org/2000/01/rdf-schema#Class",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "vocabulary",
+            "id": "bf-contribution-types",
+            "version": "1.0.0"
+          }
+        }
+      }
+    },
+    "content_types": {
+      "label": "Tipos de conteúdo",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/content",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Content",
+      "value_type": "reference",
+      "min_occurs_on_publish": 1,
+      "max_occurs": null,
+      "lookup": {
+        "kind": "vocabulary",
+        "id": "loc-content-types",
+        "version": "1.0.0"
+      }
+    },
+    "language": {
+      "label": "Idioma",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/language",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Language",
+      "value_type": "reference",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "lookup": {
+        "kind": "vocabulary",
+        "id": "loc-languages",
+        "scheme_uri": "http://id.loc.gov/vocabulary/languages"
+      }
+    },
+    "genre_forms": {
+      "label": "Gêneros e formas",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/genreForm",
+      "value_type": "reference",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "lookup": {
+        "kind": "vocabulary",
+        "id": "loc-genre-forms",
+        "version": "1.0.0"
+      }
+    },
+    "summaries": {
+      "label": "Resumos",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/summary",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Summary",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Resumo",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        }
+      }
+    },
+    "table_of_contents": {
+      "label": "Sumários",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/tableOfContents",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/TableOfContents",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Sumário",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        }
+      }
+    },
+    "nature_of_content": {
+      "label": "Natureza do conteúdo",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/natureOfContent",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null
+    },
+    "intended_audience": {
+      "label": "Público-alvo",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/intendedAudience",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/IntendedAudience",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Descrição",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "source": {
+          "label": "Fonte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "source"
+          }
+        }
+      }
+    },
+    "supplementary_content": {
+      "label": "Conteúdo suplementar",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/supplementaryContent",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/SupplementaryContent",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Descrição",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "source": {
+          "label": "Fonte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "source"
+          }
+        }
+      }
+    },
+    "illustrative_content": {
+      "label": "Ilustrações",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/illustrativeContent",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Illustration",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Descrição",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "source": {
+          "label": "Fonte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "source"
+          }
+        }
+      }
+    },
+    "content_accessibility": {
+      "label": "Acessibilidade do conteúdo",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/contentAccessibility",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/ContentAccessibility",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Descrição",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "source": {
+          "label": "Fonte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "source"
+          }
+        }
+      }
+    },
+    "notation": {
+      "label": "Notação",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/notation",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Notation",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Descrição",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "source": {
+          "label": "Fonte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "source"
+          }
+        }
+      }
+    },
+    "awards": {
+      "label": "Prêmios e reconhecimentos",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/awards",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null
+    },
+    "credits": {
+      "label": "Créditos",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/credits",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null
+    },
+    "subjects": {
+      "label": "Assuntos",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/subject",
+      "value_type": "reference",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "lookup": {
+        "kind": "resource",
+        "id": "subject",
+        "class_uris": [
+          "http://id.loc.gov/ontologies/bibframe/Topic",
+          "http://id.loc.gov/ontologies/bibframe/Agent",
+          "http://id.loc.gov/ontologies/bibframe/Place",
+          "http://id.loc.gov/ontologies/bibframe/Event",
+          "http://id.loc.gov/ontologies/bibframe/Work",
+          "http://id.loc.gov/ontologies/bibframe/Hub",
+          "http://www.w3.org/2004/02/skos/core#Concept",
+          "http://www.loc.gov/mads/rdf/v1#Authority"
+        ]
+      }
+    },
+    "classifications": {
+      "label": "Classificações",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/classification",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Classification",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "classification_type": {
+          "label": "Sistema de classificação",
+          "property_uri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "class_uri": "http://www.w3.org/2000/01/rdf-schema#Class",
+          "value_type": "reference",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "vocabulary",
+            "id": "bf-classification-types",
+            "version": "1.0.0"
+          }
+        },
+        "classification_portion": {
+          "label": "Número de classificação",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/classificationPortion",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "item_portion": {
+          "label": "Número complementar",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/itemPortion",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "edition": {
+          "label": "Edição do sistema",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/edition",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "source": {
+          "label": "Fonte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "source"
+          }
+        }
+      }
+    },
+    "geographic_coverage": {
+      "label": "Cobertura geográfica",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/geographicCoverage",
+      "value_type": "reference",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "lookup": {
+        "kind": "resource",
+        "id": "place",
+        "class_uris": [
+          "http://id.loc.gov/ontologies/bibframe/Place",
+          "http://id.loc.gov/ontologies/bibframe/GeographicCoverage",
+          "http://www.loc.gov/mads/rdf/v1#Geographic"
+        ]
+      }
+    },
+    "temporal_coverage": {
+      "label": "Cobertura temporal",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/temporalCoverage",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null
+    },
+    "relations": {
+      "label": "Relações bibliográficas",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/relation",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Relation",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "relationship": {
+          "label": "Tipo de relação",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/relationship",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Relationship",
+          "value_type": "reference",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "vocabulary",
+            "id": "bf-relationships",
+            "version": "1.0.0"
+          }
+        },
+        "associated_resource": {
+          "label": "Recurso associado",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/associatedResource",
+          "value_type": "reference",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "bibliographic-resource",
+            "class_uris": [
+              "http://id.loc.gov/ontologies/bibframe/Work",
+              "http://id.loc.gov/ontologies/bibframe/Hub",
+              "http://id.loc.gov/ontologies/bibframe/Instance"
+            ]
+          }
+        }
+      }
+    },
+    "notes": {
+      "label": "Notas",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/note",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Note",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "note_type": {
+          "label": "Tipo de nota",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/noteType",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "label": {
+          "label": "Nota",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        }
+      }
+    },
+    "dissertation": {
+      "label": "Teses e dissertações",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/dissertation",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Dissertation",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "degree": {
+          "label": "Grau acadêmico",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/degree",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "granting_institution": {
+          "label": "Instituição que concede o grau",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/grantingInstitution",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Organization",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "authority",
+            "id": "agent",
+            "class_uris": [
+              "http://id.loc.gov/ontologies/bibframe/Organization"
+            ]
+          }
+        },
+        "date": {
+          "label": "Data da titulação",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/date",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        }
+      }
+    },
+    "scale": {
+      "label": "Escala",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/scale",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Scale",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Descrição",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "source": {
+          "label": "Fonte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "source"
+          }
+        }
+      }
+    },
+    "cartographic_attributes": {
+      "label": "Dados cartográficos",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/cartographicAttributes",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Cartographic",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "coordinates": {
+          "label": "Coordenadas",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/coordinates",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": null
+        },
+        "projection": {
+          "label": "Projeção",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/projection",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Projection",
+          "value_type": "resource",
+          "min_occurs_on_publish": 0,
+          "max_occurs": null,
+          "fields": {
+            "label": {
+              "label": "Descrição",
+              "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+              "value_type": "literal",
+              "datatype": "http://www.w3.org/2001/XMLSchema#string",
+              "min_occurs_on_publish": 1,
+              "max_occurs": 1,
+              "constraints": {
+                "min_length": 1,
+                "non_blank": true
+              }
+            },
+            "source": {
+              "label": "Fonte",
+              "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+              "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+              "value_type": "reference",
+              "min_occurs_on_publish": 0,
+              "max_occurs": 1,
+              "lookup": {
+                "kind": "resource",
+                "id": "source"
+              }
+            }
+          }
+        },
+        "equinox": {
+          "label": "Equinócio",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/equinox",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": null
+        },
+        "ascension_and_declination": {
+          "label": "Ascensão e declinação",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/ascensionAndDeclination",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": null
+        },
+        "outer_g_ring": {
+          "label": "Anel externo",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/outerGRing",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": null
+        },
+        "exclusion_g_ring": {
+          "label": "Anel de exclusão",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/exclusionGRing",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": null
+        }
+      }
+    },
+    "duration": {
+      "label": "Duração",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/duration",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null
+    },
+    "music_medium": {
+      "label": "Meio musical",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/musicMedium",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/MusicMedium",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Descrição",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "source": {
+          "label": "Fonte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "source"
+          }
+        }
+      }
+    },
+    "instrument": {
+      "label": "Instrumento",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/instrument",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/MusicInstrument",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Instrumento",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "instrumental_type": {
+          "label": "Tipo de participação",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/instrumentalType",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "count": {
+          "label": "Quantidade",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/count",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        }
+      }
+    },
+    "ensemble": {
+      "label": "Conjunto musical",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/ensemble",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Ensemble",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Conjunto musical",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "ensemble_type": {
+          "label": "Tipo de conjunto",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/ensembleType",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        }
+      }
+    },
+    "voice": {
+      "label": "Voz",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/voice",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/MusicVoice",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Voz",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "voice_type": {
+          "label": "Tipo de voz",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/voiceType",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "count": {
+          "label": "Quantidade",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/count",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        }
+      }
+    },
+    "ensemble_size": {
+      "label": "Tamanho do conjunto",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/ensembleSize",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/EnsembleSize",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Descrição",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "source": {
+          "label": "Fonte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "source"
+          }
+        }
+      }
+    },
+    "medium_component": {
+      "label": "Componente musical",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/mediumComponent",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/MediumComponent",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Componente",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "number_of_hands": {
+          "label": "Número de mãos",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/numberOfHands",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        }
+      }
+    },
+    "uses_medium_of_performance": {
+      "label": "Meio de performance utilizado",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/usesMediumOfPerformance",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/MediumOfPerformance",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Descrição",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "source": {
+          "label": "Fonte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "source"
+          }
+        }
+      }
+    },
+    "music_key": {
+      "label": "Tonalidade",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/musicKey",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null
+    },
+    "music_format": {
+      "label": "Formato musical",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/musicFormat",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/MusicFormat",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Descrição",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "source": {
+          "label": "Fonte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "source"
+          }
+        }
+      }
+    },
+    "music_opus_number": {
+      "label": "Número de opus",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/musicOpusNumber",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null
+    },
+    "music_serial_number": {
+      "label": "Número de série musical",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/musicSerialNumber",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null
+    },
+    "music_thematic_number": {
+      "label": "Número temático",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/musicThematicNumber",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null
+    },
+    "capture": {
+      "label": "Registro do conteúdo",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/capture",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Capture",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Descrição do registro",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "date": {
+          "label": "Data de registro",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/date",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "place": {
+          "label": "Local do registro",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/place",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Place",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": null,
+          "lookup": {
+            "kind": "resource",
+            "id": "place"
+          }
+        }
+      }
+    },
+    "color_content": {
+      "label": "Conteúdo de cor",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/colorContent",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/ColorContent",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Descrição",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "source": {
+          "label": "Fonte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "source"
+          }
+        }
+      }
+    },
+    "sound_content": {
+      "label": "Conteúdo sonoro",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/soundContent",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/SoundContent",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Descrição",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "source": {
+          "label": "Fonte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "source"
+          }
+        }
+      }
+    },
+    "legal_date": {
+      "label": "Data jurídica",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/legalDate",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null
+    },
+    "valid_date": {
+      "label": "Data ou período de validade",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/validDate",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null
+    },
+    "collection_arrangement": {
+      "label": "Arranjo da coleção",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/collectionArrangement",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/CollectionArrangement",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Descrição do arranjo",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        },
+        "pattern": {
+          "label": "Padrão de arranjo",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/pattern",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": null
+        },
+        "hierarchical_level": {
+          "label": "Nível hierárquico",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/hierarchicalLevel",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1
+        }
+      }
+    },
+    "event_content_of": {
+      "label": "Evento registrado",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/eventContentOf",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Event",
+      "value_type": "reference",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "lookup": {
+        "kind": "resource",
+        "id": "event"
+      }
+    },
+    "preferred_citation": {
+      "label": "Citação recomendada",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/preferredCitation",
+      "value_type": "literal",
+      "datatype": "http://www.w3.org/2001/XMLSchema#string",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null
+    },
+    "review": {
+      "label": "Resenhas",
+      "property_uri": "http://id.loc.gov/ontologies/bibframe/review",
+      "class_uri": "http://id.loc.gov/ontologies/bibframe/Review",
+      "value_type": "resource",
+      "min_occurs_on_publish": 0,
+      "max_occurs": null,
+      "fields": {
+        "label": {
+          "label": "Descrição",
+          "property_uri": "http://www.w3.org/2000/01/rdf-schema#label",
+          "value_type": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "min_occurs_on_publish": 1,
+          "max_occurs": 1,
+          "constraints": {
+            "min_length": 1,
+            "non_blank": true
+          }
+        },
+        "source": {
+          "label": "Fonte",
+          "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+          "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+          "value_type": "reference",
+          "min_occurs_on_publish": 0,
+          "max_occurs": 1,
+          "lookup": {
+            "kind": "resource",
+            "id": "source"
+          }
+        }
+      }
+    }
+  },
+  "x-libris": {
+    "ontology": {
+      "namespace": "http://id.loc.gov/ontologies/bibframe/",
+      "version": "3.0.1",
+      "version_iri": "http://id.loc.gov/ontologies/bibframe-3-0-1/",
+      "source": "https://github.com/lcnetdev/bibframe-ontology",
+      "source_blob_sha": "8ccb210b11ab7ec99bc2ce7ebde4609d0348ad32",
+      "primer": "https://bibframe.org/docs/view/documentation-bf-primer/data-model-resource-description-classes/works.md"
+    },
+    "based_on": {
+      "id": "bibframe-work-default",
+      "version": "2.0.0",
+      "repository_commit": "b09bc30b65094e1a6dfaf11dc2593a52a7769342"
+    },
+    "implementation_status": "draft_not_for_import",
+    "notes": [
+      "x-libris é uma extensão de planejamento: não é interpretada pelo validador atual e pode ser descartada na serialização Pydantic. Não importar antes de implementar controle de ativação de versões e adaptador de publicação 3.0.0.",
+      "Cardinalidades são regras locais e não restrições impostas pela ontologia. Preservados os caminhos e cardinalidades existentes; a classe do título preferencial foi refinada para bf:WorkTitle.",
+      "Referências a recursos controlados usam URIs; referências locais devem ser convertidas em URIs na exportação RDF. kind=resource é um resolvedor proposto, não disponível no validador atual.",
+      "bf:AdminMetadata e bf:hasInstance são gerados pelo sistema e ficam fora dos campos editáveis. Não duplicar relações já persistidas.",
+      "rdf:type nas estruturas aninhadas seleciona classes concretas compatíveis com a classe base. Não duplicar declarações inconsistentes de tipo.",
+      "O valor de relationship identifica um recurso bf:Relationship, não uma propriedade RDF indistintamente. O recurso associado deve ser validado, inclusive a direção da relação.",
+      "Identificadores devem identificar a obra e não uma edição específica. RDF usa rdf:value no Identifier.",
+      "Datas e durações são literais textuais; validação lexical especializada deverá ser implementada.",
+      "Recursos como público-alvo, notação e formas musicais usam descrição rotulada; futuramente podem incorporar URIs de conceitos controlados."
+    ],
+    "field_groups": {
+      "identification": [
+        "work_types",
+        "title",
+        "variant_titles",
+        "identifiers",
+        "origin_date",
+        "origin_place",
+        "version",
+        "history_of_work"
+      ],
+      "responsibility": [
+        "contributions"
+      ],
+      "content": [
+        "content_types",
+        "language",
+        "genre_forms",
+        "summaries",
+        "table_of_contents",
+        "nature_of_content",
+        "intended_audience",
+        "supplementary_content",
+        "illustrative_content",
+        "content_accessibility",
+        "notation",
+        "awards",
+        "credits"
+      ],
+      "indexing": [
+        "subjects",
+        "classifications",
+        "geographic_coverage",
+        "temporal_coverage"
+      ],
+      "relationships": [
+        "relations"
+      ],
+      "notes": [
+        "notes"
+      ],
+      "academic": [
+        "dissertation"
+      ],
+      "cartographic": [
+        "scale",
+        "cartographic_attributes"
+      ],
+      "musical_audiovisual": [
+        "duration",
+        "music_medium",
+        "instrument",
+        "ensemble",
+        "voice",
+        "ensemble_size",
+        "medium_component",
+        "uses_medium_of_performance",
+        "music_key",
+        "music_format",
+        "music_opus_number",
+        "music_serial_number",
+        "music_thematic_number",
+        "capture",
+        "color_content",
+        "sound_content"
+      ],
+      "specialized": [
+        "legal_date",
+        "valid_date",
+        "collection_arrangement",
+        "event_content_of",
+        "preferred_citation",
+        "review"
+      ]
+    },
+    "generated_fields": {
+      "has_instances": {
+        "label": "Instâncias",
+        "property_uri": "http://id.loc.gov/ontologies/bibframe/hasInstance",
+        "class_uri": "http://id.loc.gov/ontologies/bibframe/Instance",
+        "value_type": "reference",
+        "min_occurs_on_publish": 0,
+        "max_occurs": null,
+        "lookup": {
+          "kind": "resource",
+          "id": "instance"
+        }
+      },
+      "admin_metadata": {
+        "label": "Metadados administrativos",
+        "property_uri": "http://id.loc.gov/ontologies/bibframe/adminMetadata",
+        "class_uri": "http://id.loc.gov/ontologies/bibframe/AdminMetadata",
+        "value_type": "resource",
+        "min_occurs_on_publish": 0,
+        "max_occurs": null,
+        "fields": {
+          "creation_date": {
+            "label": "Data de criação",
+            "property_uri": "http://id.loc.gov/ontologies/bibframe/creationDate",
+            "value_type": "literal",
+            "datatype": "http://www.w3.org/2001/XMLSchema#string",
+            "min_occurs_on_publish": 0,
+            "max_occurs": 1
+          },
+          "change_date": {
+            "label": "Data de alteração",
+            "property_uri": "http://id.loc.gov/ontologies/bibframe/changeDate",
+            "value_type": "literal",
+            "datatype": "http://www.w3.org/2001/XMLSchema#string",
+            "min_occurs_on_publish": 0,
+            "max_occurs": null
+          },
+          "source": {
+            "label": "Fonte da descrição",
+            "property_uri": "http://id.loc.gov/ontologies/bibframe/source",
+            "class_uri": "http://id.loc.gov/ontologies/bibframe/Source",
+            "value_type": "reference",
+            "min_occurs_on_publish": 0,
+            "max_occurs": null,
+            "lookup": {
+              "kind": "resource",
+              "id": "source"
+            }
+          },
+          "description_language": {
+            "label": "Idioma da descrição",
+            "property_uri": "http://id.loc.gov/ontologies/bibframe/descriptionLanguage",
+            "class_uri": "http://id.loc.gov/ontologies/bibframe/Language",
+            "value_type": "reference",
+            "min_occurs_on_publish": 0,
+            "max_occurs": 1,
+            "lookup": {
+              "kind": "vocabulary",
+              "id": "loc-languages",
+              "version": "1.0.0"
+            }
+          },
+          "description_conventions": {
+            "label": "Convenções de descrição",
+            "property_uri": "http://id.loc.gov/ontologies/bibframe/descriptionConventions",
+            "class_uri": "http://id.loc.gov/ontologies/bibframe/DescriptionConventions",
+            "value_type": "reference",
+            "min_occurs_on_publish": 0,
+            "max_occurs": null,
+            "lookup": {
+              "kind": "resource",
+              "id": "description-conventions"
+            }
+          },
+          "description_level": {
+            "label": "Nível de descrição",
+            "property_uri": "http://id.loc.gov/ontologies/bibframe/descriptionLevel",
+            "class_uri": "http://id.loc.gov/ontologies/bibframe/DescriptionLevel",
+            "value_type": "reference",
+            "min_occurs_on_publish": 0,
+            "max_occurs": 1,
+            "lookup": {
+              "kind": "resource",
+              "id": "description-level"
+            }
+          },
+          "status": {
+            "label": "Situação",
+            "property_uri": "http://id.loc.gov/ontologies/bibframe/status",
+            "class_uri": "http://id.loc.gov/ontologies/bibframe/Status",
+            "value_type": "reference",
+            "min_occurs_on_publish": 0,
+            "max_occurs": 1,
+            "lookup": {
+              "kind": "resource",
+              "id": "status"
+            }
+          },
+          "generation_process": {
+            "label": "Processo de geração",
+            "property_uri": "http://id.loc.gov/ontologies/bibframe/generationProcess",
+            "class_uri": "http://id.loc.gov/ontologies/bibframe/GenerationProcess",
+            "value_type": "reference",
+            "min_occurs_on_publish": 0,
+            "max_occurs": null,
+            "lookup": {
+              "kind": "resource",
+              "id": "generation-process"
+            }
+          }
+        }
+      }
+    },
+    "conditional_rules": [
+      {
+        "id": "text_language",
+        "severity": "error",
+        "when": {
+          "field": "/work_types",
+          "contains": "http://id.loc.gov/ontologies/bibframe/Text"
+        },
+        "require": [
+          "/language"
+        ],
+        "message": "Obra textual requer idioma; considerar idioma indeterminado quando pertinente."
+      },
+      {
+        "id": "contribution_role",
+        "severity": "warning",
+        "for_each": "/contributions",
+        "require": [
+          "roles"
+        ],
+        "message": "Recomenda-se informar o papel de cada contribuição."
+      },
+      {
+        "id": "dissertation_details",
+        "severity": "warning",
+        "for_each": "/dissertation",
+        "require": [
+          "degree",
+          "granting_institution",
+          "date"
+        ],
+        "message": "Recomenda-se grau, instituição e data."
+      },
+      {
+        "id": "cartographic_details",
+        "severity": "warning",
+        "when": {
+          "field": "/work_types",
+          "contains": "http://id.loc.gov/ontologies/bibframe/Cartography"
+        },
+        "require": [
+          "/scale",
+          "/cartographic_attributes"
+        ],
+        "message": "Recomenda-se escala e descrição cartográfica quando aplicável."
+      },
+      {
+        "id": "audiovisual_duration",
+        "severity": "warning",
+        "when": {
+          "field": "/work_types",
+          "contains_any": [
+            "http://id.loc.gov/ontologies/bibframe/Audio",
+            "http://id.loc.gov/ontologies/bibframe/MovingImage"
+          ]
+        },
+        "require": [
+          "/duration"
+        ],
+        "message": "Recomenda-se duração quando aplicável."
+      },
+      {
+        "id": "capture_not_empty",
+        "severity": "error",
+        "for_each": "/capture",
+        "require_any": [
+          "label",
+          "date",
+          "place"
+        ],
+        "message": "Informe pelo menos um detalhe do registro."
+      },
+      {
+        "id": "arrangement_not_empty",
+        "severity": "error",
+        "for_each": "/collection_arrangement",
+        "require_any": [
+          "label",
+          "pattern",
+          "hierarchical_level"
+        ],
+        "message": "Informe pelo menos um detalhe do arranjo."
+      },
+      {
+        "id": "subject_recommended",
+        "severity": "warning",
+        "require": [
+          "/subjects"
+        ],
+        "message": "Recomenda-se indexação temática quando aplicável."
+      },
+      {
+        "id": "classification_recommended",
+        "severity": "warning",
+        "require": [
+          "/classifications"
+        ],
+        "message": "Recomenda-se classificação quando aplicável."
+      }
+    ],
+    "vocabulary_requirements": [
+      {
+        "id": "bf-classification-types",
+        "status": "planned",
+        "version": "1.0.0"
+      },
+      {
+        "id": "bf-contribution-types",
+        "status": "planned",
+        "version": "1.0.0"
+      },
+      {
+        "id": "bf-identifier-types",
+        "status": "planned",
+        "version": "1.0.0"
+      },
+      {
+        "id": "bf-relationships",
+        "status": "planned",
+        "version": "1.0.0"
+      },
+      {
+        "id": "bf-title-types",
+        "status": "planned",
+        "version": "1.0.0"
+      },
+      {
+        "id": "bf-work-types",
+        "status": "planned",
+        "version": "1.0.0"
+      },
+      {
+        "id": "loc-content-types",
+        "status": "planned",
+        "version": "1.0.0"
+      },
+      {
+        "id": "loc-genre-forms",
+        "status": "planned",
+        "version": "1.0.0"
+      },
+      {
+        "id": "loc-languages",
+        "status": "existing_verify_version"
+      },
+      {
+        "id": "loc-relators",
+        "status": "existing_verify_version"
+      }
+    ],
+    "planned_resource_lookup_ids": [
+      "bibliographic-resource",
+      "description-conventions",
+      "description-level",
+      "event",
+      "generation-process",
+      "instance",
+      "place",
+      "source",
+      "status",
+      "subject"
+    ],
+    "activation_requirements": [
+      "Validar todos os vocabulários e versões antes da ativação.",
+      "Implementar resolvedores kind=resource, validação de classes permitidas, URIs e referências polimórficas.",
+      "Implementar regras condicionais, avisos, cardinalidades estritas e validação de campos desconhecidos.",
+      "Implementar adaptador de publicação 3.0.0 e preservar versões anteriores.",
+      "Impedir promoção automática de draft a versão recomendada.",
+      "Vincular templates especializados à versão exata."
+    ]
+  }
+}
