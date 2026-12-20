@@ -26,8 +26,6 @@ export function GroupRenderer(
           <div key={row.id} className="space-y-3 rounded border border-default p-3">
             {
               field.fields?.map(child =>
-                // <>
-                // <pre>{JSON.stringify(child, null, 2)}</pre>
                 <FieldRenderer
                   key={child.path}
                   field={child}

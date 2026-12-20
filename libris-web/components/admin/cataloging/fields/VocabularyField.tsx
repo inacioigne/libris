@@ -44,43 +44,53 @@ export function VocabularyField(
         }, [field.value, selectedLabel, lookup]);
 
     return (
-        <div className="space-y-1">
-            <label className="block">
+        <div className="space-y-1"
+        >
+            {/* <label className="block">
                 {label}{required && " (obrigatório)"}
-            </label>
-            {
-                field.value &&
-                <p>{selectedLabel || String(field.value)}</p>
-            }
-            {
-                !readOnly &&
-                <>
-                    <input
-                        value={query}
-                        onChange={e => setQuery(e.target.value)}
-                        placeholder="Pesquisar vocabulário"
-                        className="block w-full rounded-lg border border-default p-2" />
-                    <ul>{
-                        items.map(x =>
-                            <li key={x.uri}>
-                                <button
-                                    type="button"
-                                    className="underline"
-                                    onClick={() => {
-                                        field.onChange(x.uri);
-                                        setSelectedLabel(x.label);
-                                        setQuery("");
-                                        setItems([]);
-                                    }
-                                    }>
-                                    {x.label}
-                                </button>
-                            </li>
-                        )
-                    }
-                    </ul>
-                </>
-            }
+            </label> */}
+            <div className="flex flex-col gap-2">
+                {
+                    field.value &&
+                    // <p>{selectedLabel || String(field.value)}</p>
+                    <div>
+                        <span className="px-3.5 py-1 rounded bg-blue-100 border border-blue-200 text-lg font-medium text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">
+                            {selectedLabel || String(field.value)}
+                        </span>
+                    </div>
+
+                }
+
+                {
+                    !readOnly &&
+                    <>
+                        <input
+                            value={query}
+                            onChange={e => setQuery(e.target.value)}
+                            placeholder="Pesquisar vocabulário"
+                            className="block w-full rounded-lg border border-default p-2" />
+                        <ul>{
+                            items.map(x =>
+                                <li key={x.uri}>
+                                    <button
+                                        type="button"
+                                        className="underline"
+                                        onClick={() => {
+                                            field.onChange(x.uri);
+                                            setSelectedLabel(x.label);
+                                            setQuery("");
+                                            setItems([]);
+                                        }
+                                        }>
+                                        {x.label}
+                                    </button>
+                                </li>
+                            )
+                        }
+                        </ul>
+                    </>
+                }
+            </div>
         </div>
     )
 }
