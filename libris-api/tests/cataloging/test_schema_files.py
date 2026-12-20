@@ -44,6 +44,17 @@ class SchemaFilesTests(unittest.TestCase):
         self.assertEqual([x["id"] for x in files.list_definitions("templates", entity_type=EntityType.AGENT)],
                          ["person-default"])
 
+    def test_draft_requires_explicit_version(self):
+        self.write("work", "templates", "example", "1.0.0")
+        self.write("work", "templates", "example", "2.0.0")
+        path = self.root / "work/templates/example/2.0.0.json"
+        value = json.loads(path.read_text())
+        value["status"] = "draft"
+        path.write_text(json.dumps(value))
+        self.assertEqual(files.load_definition("templates", "example")["version"], "1.0.0")
+        self.assertEqual(files.list_definitions("templates")[0]["version"], "1.0.0")
+        self.assertEqual(files.load_definition("templates", "example", "2.0.0")["status"], "draft")
+
     def test_unknown_identifier_and_invalid_kind(self):
         with self.assertRaises(files.DefinitionNotFound):
             files.load_definition("profiles", "missing")

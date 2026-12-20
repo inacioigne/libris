@@ -194,7 +194,10 @@ def load_definition(kind: str, identifier: str, version: str | None = None, *,
         return keys[version]
     if not keys:
         raise DefinitionNotFound(identifier)
-    return max(keys.values(), key=lambda d: version_key(d["version"]))
+    eligible = [value for value in keys.values() if value.get("status") != "draft"]
+    if not eligible:
+        raise DefinitionNotFound(identifier)
+    return max(eligible, key=lambda d: version_key(d["version"]))
 
 
 def list_definitions(kind: str, *, entity_type: EntityType | str | None = None) -> list[dict[str, Any]]:
@@ -212,6 +215,8 @@ def list_definitions(kind: str, *, entity_type: EntityType | str | None = None) 
                 if not path.is_file() or not _safe_child(folder, path):
                     continue
                 definition = _read(path, kind, root_entity)
+                if definition.get("status") == "draft":
+                    continue
                 key = definition["id"]
                 current_entity = EntityType(definition["entity_type"])
                 if key in owners and owners[key] is not current_entity:

@@ -28,6 +28,15 @@ class ProfileImportTest(unittest.TestCase):
         self.transaction.rollback()
         self.connection.close()
 
+    def test_draft_import_does_not_promote(self):
+        import_profile(self.session, self.definition)
+        draft = deepcopy(self.definition)
+        draft.update(version="3.0.0", status="draft")
+        import_profile(self.session, draft)
+        import_profile(self.session, draft)
+        self.assertEqual(self.session.get(CatalogingProfile, draft["id"]).recommended_version, "1.0.0")
+        self.assertIsNotNone(self.session.get(CatalogingProfileVersion, (draft["id"], "3.0.0")))
+
     def test_import_is_idempotent_versions_immutable_and_recommended_numeric(self):
         import_profile(self.session, self.definition)
         import_profile(self.session, deepcopy(self.definition))
